@@ -190,6 +190,33 @@ test('a battery reading identifies the keyboard, reads one block and closes', as
   assert.equal(asleep.device.opened, false)
 })
 
+test('2.4 GHz does not repeat a query while chunks still arrive, and lets a repeated reply run out', async () => {
+  const keyboard = createVirtualKeyboard('wireless')
+  await keyboard.device.open()
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms))
+  const slowly = async (frames, gap) => { for (const frame of frames) { await wait(gap); keyboard.emit(frame) } }
+  keyboard.onReply = (frames) => { void slowly(frames, 60); return [] } // 10 chunks in 600 ms, twice the first wait
+  assert.deepEqual(await readRadioBlock(keyboard.device, 0x44, 0, 128, MODEL_TAG), keyboard.memory.lighting[0])
+  assert.equal(keyboard.reads.length, 1)
+
+  let ended = 0
+  keyboard.onReply = (frames, {count}) => {
+    void slowly(count === 2 ? frames.slice(1) : frames, 5).then(() => { ended = performance.now() }) // The first chunk is lost once
+    return []
+  }
+  assert.deepEqual(await readRadioBlock(keyboard.device, 0x44, 0, 128, MODEL_TAG), keyboard.memory.lighting[0])
+  assert.equal(keyboard.reads.length, 3)
+  assert.ok(ended && performance.now() >= ended, 'the repeated reply has ended before the next query can start')
+})
+
+test('2.4 GHz asks a silent keyboard less and less often', async () => {
+  const keyboard = createVirtualKeyboard('wireless')
+  await keyboard.device.open()
+  keyboard.onReply = () => []
+  await assert.rejects(readRadioBlock(keyboard.device, 0x44, 0, 128, MODEL_TAG, {timeoutMs: 3000}), /received=0\/10/)
+  assert.ok(keyboard.reads.length >= 4 && keyboard.reads.length <= 5, `${keyboard.reads.length} queries in 3 s`)
+})
+
 test('Bluetooth re-sends the query and merges partial bursts into one checked block', async () => {
   const keyboard = createVirtualKeyboard('bluetooth')
   await keyboard.device.open()
@@ -205,7 +232,7 @@ test('2.4 GHz asks again for a lost chunk instead of waiting for the timeout', a
   keyboard.onReply = (frames, {count}) => count === 1 ? frames.slice(0, -1) : frames // As seen on hardware: 26 of 27
   const started = Date.now()
   assert.deepEqual(await readRadioBlock(keyboard.device, 0x42, 0, 378, MODEL_TAG), keyboard.memory.gameLeds[0])
-  assert.ok(Date.now() - started < 2500)
+  assert.ok(Date.now() - started < 900)
   assert.equal(keyboard.reads.length, 2)
 })
 

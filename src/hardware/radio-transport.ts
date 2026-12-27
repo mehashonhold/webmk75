@@ -37,6 +37,11 @@ export const RADIO_MAX_MACRO_BYTES = MAX_CHUNKS * chunkSize // 1778
 // Sent by the keyboard at any time. Byte 5 is the type: 02 = online state, 05 = battery (percent, flags).
 const NOTIFICATION = 0x0a
 const MACRO = 0x43
+// On 2.4 GHz the chunks of a reply follow each other within milliseconds, so a pause means one was lost.
+const FIRST_REPLY_MS = 300
+const SILENCE_MS = 120
+const MAX_SILENCE_MS = 1500
+const SETTLE_MS = 60
 const LARGE_READS = [0x41, 0x42, MACRO, 0x49]
 // The firmware omits the tail and trailer of these blocks. Everything it omits is zero except the trailer.
 const SHORT_REPLIES: Partial<Record<number, {bytes: number; layout: typeof MATRIX | typeof RGB_TABLE}>> = {
@@ -149,6 +154,26 @@ export async function readRadioBlock(
   const cancelled = Promise.withResolvers<never>()
   const send = () => device.sendReport(reportId, request)
   let bursts = 1
+  let lastChunk = 0 // When the keyboard last sent part of this reply
+  const timers = [after(timeoutMs, () => cancelled.reject(Error(
+    `No complete reply (cmd=0x${hexByte(command)}, received=${collector.progress()}` +
+    `${bursts > 1 ? `, bursts=${bursts}` : ''}). Wake the keyboard and try again.`)))]
+  const repeats = timeoutMs >= 3000
+  const askAgain = () => {
+    bursts++
+    send().catch(() => {}) // The timeout reports a link that stays silent.
+  }
+
+  // The 2.4 GHz link drops single chunks now and then. Each repeat waits longer, so a slow link is not flooded.
+  let stopWaiting = () => {}
+  function askOnSilence(from: number) {
+    const limit = Math.min(MAX_SILENCE_MS, (lastChunk ? SILENCE_MS : FIRST_REPLY_MS) * 2 ** (bursts - 1))
+    stopWaiting = after(from + limit - performance.now(), () => {
+      const silent = lastChunk <= from
+      if (silent) askAgain()
+      askOnSilence(silent ? performance.now() : lastChunk)
+    })
+  }
 
   function onReport(event: HIDInputReportEvent) {
     if (event.device !== device || event.reportId !== reportId) return
@@ -157,38 +182,36 @@ export async function readRadioBlock(
       if (frame[1] === NOTIFICATION) return
       if (lenient && (frame[1] !== command || frame[4] >> 4 !== selector)) return
       const block = collector.accept(frame)
+      lastChunk = performance.now()
       if (block) reply.resolve(block)
     } catch (error) {
       reply.reject(error)
     }
   }
   const onAbort = () => cancelled.reject(signal?.reason)
-  const timers = [after(timeoutMs, () => cancelled.reject(Error(
-    `No complete reply (cmd=0x${hexByte(command)}, received=${collector.progress()}` +
-    `${bursts > 1 ? `, bursts=${bursts}` : ''}). Wake the keyboard and try again.`)))]
 
   // Multi-chunk replies overflow the keyboard's small BLE transmit queue in a phase-dependent pattern.
   // Stretching each re-send gap by 1-2 ms walks through every phase of Windows' 7.5-15 ms connection
   // interval until each chunk has landed once. Duplicates are compared byte for byte.
-  // The 2.4 GHz link drops single chunks now and then. A whole reply takes up to about a second there.
-  if (timeoutMs >= 3000) {
-    const bluetooth = transport === 'bluetooth'
+  if (repeats && transport === 'bluetooth') {
     const large = LARGE_READS.includes(command)
-    const gap = !bluetooth ? 1500 : large ? 360 : 210
-    for (let k = 0, at = gap; at < timeoutMs - 250 && k < 30; at += gap + ++k * (large ? 2 : 1)) {
-      timers.push(after(at, () => {
-        bursts++
-        send().catch(() => {}) // The timeout reports a link that stays silent.
-      }))
-    }
-  }
+    const gap = large ? 360 : 210
+    for (let k = 0, at = gap; at < timeoutMs - 250 && k < 30; at += gap + ++k * (large ? 2 : 1)) timers.push(after(at, askAgain))
+  } else if (repeats) askOnSilence(performance.now())
   signal?.addEventListener('abort', onAbort, {once: true})
   device.addEventListener('inputreport', onReport)
   try {
     const work = Promise.all([reply.promise, send()])
     work.catch(() => {})
-    return (await Promise.race([work, cancelled.promise]))[0]
+    const [block] = await Promise.race([work, cancelled.promise])
+    stopWaiting()
+    // Let the rest of a repeated reply pass, so it cannot be taken for the answer to the next query.
+    if (bursts > 1 && transport === 'wireless') {
+      for (let left; (left = lastChunk + SETTLE_MS - performance.now()) > 0;) await Promise.race([delay(left, signal), cancelled.promise])
+    }
+    return block
   } finally {
+    stopWaiting()
     timers.forEach(cancel => cancel())
     signal?.removeEventListener('abort', onAbort)
     device.removeEventListener('inputreport', onReport)
