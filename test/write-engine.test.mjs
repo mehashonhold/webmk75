@@ -195,6 +195,25 @@ test('an unplug during rollback names what is left to restore', async () => {
   assert.ok(report.recoveryInstructions.length)
 })
 
+for (const transport of TRANSPORTS) test(`${transport}: a restore writes only the blocks that differ or cannot be read`, async () => {
+  const {keyboard, adapter, backup} = await setup(transport)
+  const same = await restoreBackupImage(adapter, backup, allow)
+  assert.equal(same.ok, true)
+  assert.deepEqual(same.restoredBlocks.toSorted(), [...BLOCK_KEYS].toSorted())
+  assert.deepEqual(keyboard.writes, [])
+
+  keyboard.memory.gameLeds[0][14] ^= 255
+  let failures = 1
+  keyboard.onReply = (frames, {name}) => {
+    if (name === 'palette' && failures-- > 0) return [frames[0].with(transport === 'wired' ? 1 : 6, 99)] // Unreadable once
+  }
+  const report = await restoreBackupImage(adapter, backup, allow)
+  assert.equal(report.ok, true)
+  assert.deepEqual(new Set(keyboard.writes), new Set(['palette', 'gameLeds']))
+  const {macroBuffer, ...blocks} = backup.blocks
+  assert.deepEqual(keyboard.blocks(), blocks)
+})
+
 test('the first macros can be written over blank memory', async () => {
   const {keyboard, adapter, backup} = await setup('wired', null)
   const image = macroImage(2)

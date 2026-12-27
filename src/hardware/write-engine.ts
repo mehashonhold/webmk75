@@ -405,7 +405,18 @@ export async function executeWriteTransaction(
   })
 }
 
-/** Writes backed-up blocks to the keyboard and reads each one back. */
+/** Whether the keyboard already holds these bytes. An unreadable block counts as different, so it gets written. */
+async function holds(adapter: WriteAdapter, {block, bytes}: BlockPlan, signal?: AbortSignal) {
+  try {
+    return equalBytes(await adapter.readBlock(operation(adapter, block, 'read', bytes.length), signal), bytes)
+  } catch (error) {
+    if (/disconnect|unplugged/i.test(errorText(error))) throw error
+    signal?.throwIfAborted()
+    return false
+  }
+}
+
+/** Puts backed-up blocks on the keyboard. Blocks that already match are only read, the others are written and read back. */
 export async function restoreBackupImage(
   adapter: WriteAdapter,
   backup: BackupImage,
@@ -418,7 +429,22 @@ export async function restoreBackupImage(
   const plans = orderedKeys(backup.blocks).map(block => planBlock(adapter, block, backup.blocks[block]!, 'Backup'))
   const writer = new Writer(adapter, policy)
   writer.emit('planning', `Preparing ${plans.length} block(s)`)
-  const results = await writer.run(plans, 'rolling-back', policy.signal)
+  const results: StepResult[] = []
+  const different: BlockPlan[] = []
+  for (const plan of plans) {
+    const {block} = plan
+    const untouched = {block, attempts: 0, framesSent: 0, diffOffsets: []}
+    writer.emit('rolling-back', `Checking ${BLOCK_LABELS[block]}`, block)
+    try {
+      if (await holds(adapter, plan, policy.signal)) results.push({...untouched, ok: true})
+      else different.push(plan)
+    } catch (error) {
+      const aborted = !!policy.signal?.aborted
+      results.push({...untouched, ok: false, error: errorText(error), aborted, disconnected: !aborted})
+      break
+    }
+  }
+  if (results.every(r => r.ok)) results.push(...await writer.run(different, 'rolling-back', policy.signal))
   const restoredBlocks = results.filter(r => r.ok).map(r => r.block)
   const ok = restoredBlocks.length === plans.length
   const disconnected = results.some(r => r.disconnected)
