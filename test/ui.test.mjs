@@ -476,7 +476,7 @@ test('editor previews changes, guards recovery keys, simulates macros and keeps 
   // Apply stays locked until writes are unlocked on a synced keyboard
   const review = await import('../src/ui/review.ts')
   assert.equal(q('#writeModeToggle').getAttribute('aria-pressed'), 'false')
-  assert.equal(q('#footerSafetyBadge').textContent, 'v0.6 · Read-only')
+  assert.equal(q('#footerSafetyBadge').textContent, 'v0.67 · Read-only')
   assert.equal(q('#hwBanner').hidden, true)
   let toggledTo
   let applied = 0
@@ -492,7 +492,7 @@ test('editor previews changes, guards recovery keys, simulates macros and keeps 
   click('#writeModeToggle')
   assert.equal(toggledTo, true)
   review.setDeviceState({...state, unlocked: true})
-  assert.equal(q('#footerSafetyBadge').textContent, 'v0.6 · Writing allowed')
+  assert.equal(q('#footerSafetyBadge').textContent, 'v0.67 · Writing allowed')
   assert.equal(q('#writeModeState').textContent, 'Writing is allowed')
   assert.match(q('#dryRunApply').textContent, /^Apply \d+ changes$/)
   assert.match(q('#dryRunBody').textContent, /Will not be written.*Base keymap, Per-key RGB could not be read/)

@@ -3,7 +3,7 @@
 Browser-only (WebHID) replacement for the LINGBAO MK75 vendor driver. Vanilla TypeScript, Vite, no runtime dependencies.
 
 ## Now
-Stage 8 · v0.6 beta, public on GitHub, live at <https://webmk75.pages.dev>. Cloudflare Pages builds every push to `main`, so a push is a release. All features for launch are built. Read, Apply, cancel and restore passed on the owner's keyboard over USB-C, 2.4 GHz and Bluetooth (2026-12-25). Automatic Apply is proven in simulation only. Next: the battery check below 100%.
+Stage 9 · v0.67 beta, public on GitHub, live at <https://webmk75.pages.dev>. Cloudflare Pages builds every push to `main`, so a push is a release. All features for launch are built. Read, Apply, cancel and restore passed on the owner's keyboard over USB-C, 2.4 GHz and Bluetooth (2026-12-25). v0.67 adds live lighting, the FN2 layer and faster, more reliable wireless transfers, tested on 2.4 GHz (2026-12-27). Next: have someone look at live colors, try FN2 by hand, and repeat over USB-C and Bluetooth.
 
 ## Read only what you need
 | Doc | For |

@@ -12,7 +12,7 @@ Launch goal: v0.6, a full replacement for the vendor driver on the MK75, over al
 | 6. Keys and macros | Remap, FN1, wheel and macros verified on hardware | Remaps passed on all connections, FN1 on both radio ones, macros on USB-C. Wheel not tried |
 | 7. Other connections | USB-C and Bluetooth configure the keyboard | Done |
 | 8. Launch | Everything under "Before launch" | Done, v0.6 beta |
-| 9. Extras | Each item under "After launch" | Planned |
+| 9. Extras | Each item under "After launch" | Started in v0.67 |
 
 ## Before launch
 1. ~~Pass the [hardware checklist](testing.md#hardware-checklist) on all three connections.~~ Passed 2026-12-25. Small gaps are listed in [status](status.md#known-gaps).
@@ -24,12 +24,13 @@ Launch goal: v0.6, a full replacement for the vendor driver on the MK75, over al
 ## After launch
 Agreed with the owner on 2026-12-24. They will be built, but do not block launch. Version 1.0 comes after polishing with real use.
 
-- **Battery check:** confirm the level below 100% on each connection. The owner moved this after launch, since it cannot be tested properly yet.
+- **Battery check:** seen falling from 94% to 92% on 2.4 GHz (2026-12-27). USB-C and Bluetooth are left.
 - **Hardware gaps** listed in [status](status.md#known-gaps).
-- **Dynamic effects:** effects the page streams to the keyboard. The vendor driver has nine modes (static, stars, snow, breathing, shrink, aspect, follow, rotating, none).
-- **Music lighting:** needs an explicit audio source and stops when capture ends.
-- **Live hardware preview** of lighting edits. Needs the same streaming command (`88`, USB write `08`). First prove it is temporary and does not wear the flash.
-- **Hidden settings:** tap time (`16`), layers FN2 and Tap, further lighting bytes with unknown meaning.
+- **Dynamic effects:** built in v0.67 for 2.4 GHz, not yet looked at on the keys. Effects the page streams to the keyboard. The vendor driver has nine modes (static, stars, snow, breathing, shrink, aspect, follow, rotating, none).
+- **Music lighting:** built in v0.67, not yet tried with real sound. Needs an explicit audio source and stops when capture ends.
+- **Live hardware preview** of lighting edits: built in v0.67 as "My draft" on the Live tab. Same streaming command (`88`), shown to store nothing on 2.4 GHz. Left: Bluetooth, and USB write `08`.
+- **Hidden settings:** the FN2 layer is in v0.67. Left: tap time (`16`), the Tap layer and further lighting bytes, all with unknown meaning.
+- **README:** a fancier page with screenshots.
 - **Browser equivalents** of vendor extras, such as launching programs, where possible.
 
 Out of scope: firmware flashing, factory reset from the app, a local helper program.
