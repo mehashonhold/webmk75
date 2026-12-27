@@ -4,14 +4,14 @@ import {isPlainObject} from '../shared.ts'
 import {$, btn, button, on, selectOne, setText} from './dom.ts'
 import {shade, spotAt} from './effect-math.ts'
 import {keys, type Key} from './keyboard-renderer.ts'
-import {getPresses, showLive} from './lighting-engine.ts'
+import {getPresses, resumeAnimation, showLive} from './lighting-engine.ts'
 import {LIVE_EFFECTS, hexToRgb, hueToRgb, isLiveEffect, type LiveEffectId} from './live-effects.ts'
 import {OFF, SELF_DEFINE, fixed} from './mk75-data.ts'
 import {listen, type Listener, type SoundSource} from './music.ts'
 import {p} from './profiles.ts'
 
 /** What the keyboard side reports back. `off` covers everything from no keyboard to one that cannot show colors. */
-export type LiveLink = {readonly state: 'off' | 'starting' | 'on'; readonly text: string}
+export type LiveLink = {readonly state: 'off' | 'starting' | 'on'; readonly text: string; readonly allow?: () => void}
 type LiveHost = {
   /** Shows these colors on the real keys until called without a source. */
   stream(source?: (now: number) => LiveColors): void
@@ -50,6 +50,8 @@ try {
 } catch { /* Storage is blocked or damaged */ }
 
 let running = false
+let asking = false // The browser is asking the user to share sound
+let attempt = 0 // A newer start or a stop makes an older answer worthless
 let tabOpen = false
 let host: LiveHost | undefined
 let link: LiveLink = {state: 'off', text: ''}
@@ -111,6 +113,7 @@ function render() {
   setText($('livePower'), running ? 'Stop' : 'Start')
   $('livePower').classList.toggle('primary', !running)
   setText($('liveState'), link.text)
+  $('liveAllow').hidden = !running || !link.allow
   $('liveState').dataset.state = running ? link.state : 'off'
   setText($('liveHint'), HINTS[effect] ?? 'Plays for as long as this page stays open. Your saved settings stay as they are.')
   for (const [id, value, off] of [
@@ -133,6 +136,8 @@ function render() {
 }
 
 export function stopLive() {
+  attempt++
+  asking = false
   listener?.stop()
   listener = undefined
   if (!running) return
@@ -141,12 +146,13 @@ export function stopLive() {
   syncBoard()
   render()
 }
-let attempt = 0
 async function start() {
   const mine = ++attempt
+  asking = false
   listener?.stop()
   listener = undefined
   if (settings.effect === 'music') {
+    asking = true
     try {
       const heard = await listen(settings.sound, stopLive)
       if (mine !== attempt) {
@@ -161,13 +167,15 @@ async function start() {
       return
     }
   }
+  asking = false
   running = true
+  resumeAnimation()
   host?.stream(forKeyboard)
   syncBoard()
   render()
 }
 function update(patch: Partial<typeof settings>) {
-  const restart = running && ('effect' in patch || ('sound' in patch && settings.effect === 'music'))
+  const restart = (running || asking) && ('effect' in patch || ('sound' in patch && settings.effect === 'music'))
   Object.assign(settings, patch)
   store()
   render()
@@ -206,10 +214,10 @@ export function setupLive(next: Tools) {
   ;[...$('liveSource').children].forEach((b, i) => {
     (b as HTMLButtonElement).onclick = () => update({sound: i ? 'microphone' : 'computer'})
   })
+  $('liveAllow').onclick = () => link.allow?.()
   $('livePower').onclick = () => {
-    if (!running) return void start()
-    attempt++
-    stopLive()
+    if (running) stopLive()
+    else void start()
   }
   render()
 }

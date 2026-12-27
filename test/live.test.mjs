@@ -61,12 +61,13 @@ test('any picture fits, few colors stay exact and many are merged into close one
   }
 })
 
-test('the stream sends changes at once, repeats a still picture rarely, and hands the keys back', async () => {
+test('the stream sends changes at once, repeats a still picture rarely, and hands the keys back', async (t) => {
   const keyboard = createVirtualKeyboard('wireless')
   const before = structuredClone(keyboard.memory)
   const stop = new AbortController()
   let color = [255, 0, 0]
   const done = streamLive(keyboard.device, () => new Map([[8, color]]), {signal: stop.signal, chunkGapMs: 0})
+  t.after(() => { stop.abort(); return done }) // Also when a check fails, or the stream keeps the run alive
   await wait(250)
   assert.equal(keyboard.live.length, 1, 'an unchanged picture is not repeated right away')
   color = [0, 0, 255]
@@ -99,6 +100,16 @@ test('a lost connection ends the stream with an error', async () => {
   await wait(60)
   keyboard.device.opened = false
   await failed
+})
+
+test('a report that never settles ends the stream instead of blocking the next Apply', async () => {
+  const keyboard = createVirtualKeyboard('wireless')
+  const send = keyboard.device.sendReport
+  keyboard.device.sendReport = (id, data) => (data[0] === 0x88 ? new Promise(() => {}) : send(id, data))
+  const started = Date.now()
+  await assert.rejects(streamLive(keyboard.device, () => new Map([[8, [255, 0, 0]]]), {signal: new AbortController().signal}), /stopped answering/)
+  assert.ok(Date.now() - started < 4000)
+  assert.equal(keyboard.device.opened, false)
 })
 
 test('every effect stays in range, moves when it should and lights some keys', () => {

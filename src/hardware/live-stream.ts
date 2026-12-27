@@ -1,5 +1,5 @@
 import {LIVE_FRAME_BYTES, TRANSPORTS, buildLiveFrames, type LiveGroup} from '../protocol/index.ts'
-import {delay} from '../shared.ts'
+import {delay, within} from '../shared.ts'
 import {parsePower, targetFor, type Power} from './blocks.ts'
 import {radioTransport, withRadioSession, type RadioOnlineOptions} from './radio-transport.ts'
 
@@ -16,6 +16,7 @@ type LiveOptions = Pick<RadioOnlineOptions, 'onWait'> & {
 const CHUNK_GAP_MS = 10 // As the vendor driver paces it
 const FRAME_MS = 33 // At most 30 pictures a second
 const REPEAT_MS = 1000 // Frames are not acknowledged, so a picture that stands still is sent again
+const SEND_TIMEOUT_MS = 1500 // A report cut off by a disconnect may never settle
 const DARK = 6 // Too dim to see, and every lit key takes room in the frame
 const STEPS = [1, 8, 16, 24, 32, 48, 64, 128]
 
@@ -67,7 +68,7 @@ export async function streamLive(
   await withRadioSession(device, {signal, onWait, lenient: true}, async ({tag}) => {
     const send = async (groups: readonly LiveGroup[]) => {
       for (const frame of buildLiveFrames(target, tag, groups)) {
-        await device.sendReport(reportId, frame.subarray(1) as BufferSource)
+        await within(device.sendReport(reportId, frame.subarray(1) as BufferSource), SEND_TIMEOUT_MS)
         await delay(chunkGapMs) // Never stop halfway through a picture
       }
     }

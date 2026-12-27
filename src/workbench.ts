@@ -109,6 +109,11 @@ export function createWorkbench(host: WorkbenchHost) {
       setLiveLink({state: 'off', text: `Playing on this page only. The keys can show it over 2.4 GHz, not over ${name} yet.`})
       return
     }
+    // Live colors store nothing on the keyboard this was tested with, but others may differ. The sync made a backup.
+    if (!unlocked) {
+      setLiveLink({state: 'off', text: 'Playing on this page only. Allow writing to see it on the keys.', allow: () => setUnlocked(true)})
+      return
+    }
     powerRead?.abort()
     const stop = new AbortController()
     setLiveLink({state: 'starting', text: 'Starting on the keys…'})
@@ -536,6 +541,8 @@ export function createWorkbench(host: WorkbenchHost) {
     if (job) return
     unlocked = next
     publish()
+    if (next) startStream()
+    else void stopStream().then(startStream)
   }
 
   const actions: WorkbenchActions = {

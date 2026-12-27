@@ -108,7 +108,7 @@ export function animate(painting: () => boolean) {
     const t = phase,
       ambient = m !== 19 && (m === 18 || l.bright > 0)
     if (live) {
-      redraw()
+      if (!paused) redraw()
       previous = ''
       const colors = live(now)
       ctx.clearRect(0, 0, plate.width, plate.height)

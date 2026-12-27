@@ -19,7 +19,7 @@ Merged from the write runbook and the 2026-12-22 security audit.
 | Radio `06`, USB `11` | Factory reset, no confirmation |
 | Radio `0A` | Profile write. Its ACK looks like a status message |
 | DFU or firmware | Out of scope, no known command |
-| Live colors (`88` over Bluetooth, USB `08`) | Allowed over 2.4 GHz only, where nothing is stored. Not proven on these two |
+| Live colors (`88` over Bluetooth, USB `08`) | Allowed over 2.4 GHz only, where nothing is stored, and only while writing is allowed. Not proven on these two |
 
 Mode 21 without the Self-define flag is refused. An empty macro image has unknown erase behavior, so it is never written.
 

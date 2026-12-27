@@ -26,25 +26,32 @@ export async function listen(source: SoundSource, ended: () => void): Promise<Li
     }
     throw error
   }
-  const context = new AudioContext()
-  const analyser = context.createAnalyser()
-  analyser.fftSize = 2048
-  analyser.smoothingTimeConstant = 0.72
+  let context: AudioContext | undefined
   const [track] = stream.getAudioTracks()
-  context.createMediaStreamSource(new MediaStream([track])).connect(analyser)
-  stream.getVideoTracks().forEach(video => { video.enabled = false })
-  void context.resume()
-  track.onended = ended
-  const spectrum = new Uint8Array(analyser.frequencyBinCount)
-  return {
-    bands() {
-      analyser.getByteFrequencyData(spectrum)
-      return toBands(spectrum, context.sampleRate)
-    },
-    stop() {
-      track.onended = null
-      stream.getTracks().forEach(item => item.stop())
-      void context.close().catch(() => {})
-    },
+  const stop = () => {
+    track.onended = null
+    stream.getTracks().forEach(item => item.stop())
+    void context?.close().catch(() => {})
+  }
+  try {
+    const audio = context = new AudioContext()
+    const analyser = audio.createAnalyser()
+    analyser.fftSize = 2048
+    analyser.smoothingTimeConstant = 0.72
+    audio.createMediaStreamSource(new MediaStream([track])).connect(analyser)
+    stream.getVideoTracks().forEach(video => { video.enabled = false })
+    void audio.resume()
+    track.onended = ended
+    const spectrum = new Uint8Array(analyser.frequencyBinCount)
+    return {
+      bands() {
+        analyser.getByteFrequencyData(spectrum)
+        return toBands(spectrum, audio.sampleRate)
+      },
+      stop,
+    }
+  } catch (error) {
+    stop() // Never keep listening when the sound cannot be used
+    throw error
   }
 }

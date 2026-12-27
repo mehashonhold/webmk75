@@ -76,6 +76,11 @@ test('live effects play on the keys, step aside for an Apply and store nothing',
   assert.deepEqual(keyboard.live, [], 'nothing is sent before Start')
   click('[data-live=rotating]')
   click('#livePower')
+  assert.match(q('#liveState').textContent, /Allow writing/)
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  assert.deepEqual(keyboard.live, [], 'nothing is sent while writing is locked')
+  click('#liveAllow')
+  assert.equal(q('#liveAllow').hidden, true)
   await until(() => keyboard.live.length > 2, 'the first pictures')
   assert.match(q('#liveState').textContent, /On your keys over 2.4 GHz/)
   assert.ok(keyboard.live.every(({selector, bytes}) => selector === 1 && bytes.length <= 200))
@@ -85,15 +90,20 @@ test('live effects play on the keys, step aside for an Apply and store nothing',
   click('[data-tab=keys]')
   click('[data-key=J]')
   ;[...document.querySelectorAll('#actions button')].find((node) => node.textContent === 'Esc').click()
+  const atWrites = [] // Pictures sent before each write frame, and the last one's selector
+  keyboard.onWrite = () => { atWrites.push([keyboard.live.length, keyboard.live.at(-1).selector]) }
   await apply()
   await idle()
   assert.match(banner(), /^Applied and verified: Base keymap/)
   const during = keyboard.live.findIndex(({selector}) => selector === 2)
-  assert.ok(during > 0, 'the keys are handed back before the Apply')
+  assert.ok(during > 0 && atWrites.length > 0)
+  assert.ok(atWrites.every(([sent, last]) => sent === during + 1 && last === 2), 'the keys are handed back before the first write, and stay so until the last')
   await until(() => keyboard.live.length > during + 1, 'the effect to go on after the Apply')
 
+  click('#writeModeToggle')
+  await until(() => !keyboard.device.opened, 'locking to release the keyboard')
+  assert.match(q('#liveState').textContent, /Allow writing/)
   click('#livePower')
-  await until(() => !keyboard.device.opened, 'the keyboard to be released')
   assert.equal(keyboard.live.at(-1).selector, 2)
   const sent = keyboard.live.length
   await new Promise((resolve) => setTimeout(resolve, 80))
@@ -101,7 +111,61 @@ test('live effects play on the keys, step aside for an Apply and store nothing',
   assert.equal(q('#liveState').textContent, '')
 })
 
+test('sound that is allowed after Stop, or after another effect was chosen, is switched off again', async () => {
+  const tracks = []
+  let allow
+  navigator.mediaDevices = {getUserMedia: () => new Promise((resolve) => {
+    allow = () => {
+      const track = {live: true, stop() { this.live = false }}
+      tracks.push(track)
+      resolve({getAudioTracks: () => [track], getVideoTracks: () => [], getTracks: () => [track]})
+    }
+  })}
+  globalThis.MediaStream = class {}
+  globalThis.AudioContext = class {
+    sampleRate = 48000
+    createAnalyser = () => ({frequencyBinCount: 1024, getByteFrequencyData() {}})
+    createMediaStreamSource = () => ({connect() {}})
+    resume = async () => {}
+    close = async () => {}
+  }
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+  click('[data-tab=live]')
+  click('[data-live=music]')
+  q('#liveSource').children[1].click()
+  click('#livePower')
+  click('#openDiagnostics') // The inspector stops live effects
+  allow()
+  await settle()
+  assert.equal(q('#livePower').textContent, 'Start')
+  assert.equal(tracks[0].live, false)
+  q('#diagnostics').open = false
+
+  click('#livePower')
+  click('[data-live=stars]')
+  allow()
+  await settle()
+  assert.equal(q('#livePower').textContent, 'Stop', 'the newly chosen effect plays')
+  assert.equal(tracks[1].live, false)
+  click('#livePower')
+
+  click('[data-live=music]')
+  click('#livePower')
+  allow()
+  await settle()
+  assert.deepEqual([q('#livePower').textContent, tracks[2].live], ['Stop', true])
+  click('#livePower')
+  assert.equal(tracks[2].live, false, 'Stop ends listening')
+
+  globalThis.AudioContext = class { constructor() { throw Error('No audio here') } }
+  click('#livePower')
+  allow()
+  await settle()
+  assert.deepEqual([q('#livePower').textContent, tracks[3].live], ['Start', false], 'a failed setup keeps nothing listening')
+})
+
 test('connections without proven live colors play on the page only', async () => {
+  click('[data-live=stars]')
   for (const transport of ['wired', 'bluetooth']) {
     const keyboard = await connect(transport)
     click('#livePower')
