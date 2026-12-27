@@ -58,7 +58,6 @@ test('a refused transaction sends nothing', async () => {
     ['RECOVERY_KEY_VIOLATION', {baseMatrix: factoryMatrix(0).with(59 * 4, 0)}, backup, allow],
     ...[0, 1, 7, 13, 19].map((slot) =>
       ['RECOVERY_KEY_VIOLATION', {fn1Matrix: factoryMatrix(1).with(slot * 4, 0)}, backup, allow]),
-    ['MACRO_VERIFY_LIMIT', {macroBuffer: macroImage(300)}, backup, allow],
     ['BACKUP_REQUIRED', next, undefined, allow],
     ['BACKUP_INVALID', next, {...backup, blocks: {}}, allow],
     ['BACKUP_INVALID', next, {...backup, modelTag: [3, 0, 0, 0, 0, 1]}, allow],
@@ -207,14 +206,14 @@ test('the first macros can be written over blank memory', async () => {
   assert.deepEqual(macroFields(keyboard.memory.macros[0]).macroBuffer, image)
 })
 
-test('a full 4096 byte macro image fits over USB-C', async () => {
-  const {keyboard, adapter, backup} = await setup('wired')
+for (const transport of ['wired', 'wireless']) test(`${transport}: a full 4096 byte macro image is written and verified`, async () => {
+  const {keyboard, adapter, backup} = await setup(transport)
   const {encodeMacroBuffer} = await import('../src/protocol/index.ts')
   const {tap} = await import('./virtual-keyboard.mjs')
   const taps = (n) => Array.from({length: n}, () => tap(4)).flat()
   const image = encodeMacroBuffer([{name: 'A', events: taps(500)}, {name: 'BC', events: taps(10)}])
   assert.equal(image.length, 4096)
-  assert.equal((await executeWriteTransaction(adapter, {macroBuffer: image}, backup, allow)).ok, true)
+  assert.equal((await executeWriteTransaction(adapter, {macroBuffer: image}, backup, {...allow, timing: {interChunkMs: 0}})).ok, true)
   assert.deepEqual(keyboard.memory.macros[0], image)
 })
 
@@ -227,6 +226,13 @@ test('the keymap layers are written with a pause between them', async () => {
     onState: ({state, block}) => { at[`${state} ${block}`] ??= performance.now() },
   })
   assert.ok(at['writing fn1Matrix'] - at['verifying baseMatrix'] >= 110)
+})
+
+for (const transport of TRANSPORTS) test(`${transport}: macros over one page can be read again before another edit`, async () => {
+  const {adapter, backup} = await setup(transport, macroImage(150))
+  assert.ok(backup.blocks.macroBuffer.length > 1024)
+  const fresh = await refreshBlocks(adapter, backup, ['macroBuffer'])
+  assert.deepEqual(fresh.macroBuffer, backup.blocks.macroBuffer)
 })
 
 test('refreshBlocks picks up changes made on the keyboard and refuses unstable reads', async () => {

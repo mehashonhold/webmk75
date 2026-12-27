@@ -107,8 +107,9 @@ export function createVirtualKeyboard(transport = 'wired') {
     if (read && !(header & 15)) {
       log.push({read, selector})
       counts[read] = (counts[read] ?? 0) + 1
-      const size = {matrix: 504, palette: 490, macros: 1778}[read]
-      const bytes = memory[read][read === 'matrix' ? selector : 0].slice(0, size)
+      const start = read === 'macros' ? selector * 512 : 0 // Macro memory comes in pages
+      const size = {matrix: 504, palette: 490, macros: 512}[read]
+      const bytes = memory[read][read === 'matrix' ? selector : 0].slice(start, size && start + size)
       const total = Math.ceil(bytes.length / 14)
       const frames = Array.from({length: total}, (_, i) =>
         radioFrame(command, total, i, selector, bytes.subarray(i * 14, i * 14 + 14), 0x78))

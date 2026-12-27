@@ -6,7 +6,6 @@ import {
 } from '../protocol/index.ts'
 import {delay, equalBytes, errorText, hexByte} from '../shared.ts'
 import {BLOCK_KEYS, BLOCK_LABELS, TRANSPORT_LABELS, targetFor, type BlockKey, type HardwareBlocks} from './blocks.ts'
-import {RADIO_MAX_MACRO_BYTES} from './radio-transport.ts'
 
 type WriteState =
   | 'idle' | 'planning' | 'writing' | 'verifying' | 'complete' | 'rolling-back' | 'rolled-back' | 'failed'
@@ -100,7 +99,7 @@ type TrialReport = TransactionReport & {
 type WriteErrorCode =
   | 'WRITE_DISABLED' | 'MODEL_TAG_REQUIRED' | 'BACKUP_REQUIRED' | 'BACKUP_INVALID' | 'BACKUP_MISSING_BLOCK'
   | 'TRANSPORT_MISMATCH' | 'INVALID_BLOCK' | 'RECOVERY_KEY_VIOLATION' | 'UNSUPPORTED_LIGHTING_MODE'
-  | 'UNVERIFIED_LIGHTING_OFFSET' | 'EMPTY_PLAN' | 'MACRO_VERIFY_LIMIT' | 'UNSTABLE_READ' | 'ABORTED'
+  | 'UNVERIFIED_LIGHTING_OFFSET' | 'EMPTY_PLAN' | 'UNSTABLE_READ' | 'ABORTED'
 
 class WriteEngineError extends Error {
   readonly code: WriteErrorCode
@@ -164,7 +163,7 @@ function diffOffsets(a: Uint8Array, b: Uint8Array): number[] {
   return Array.from({length: Math.max(a.length, b.length)}, (_, i) => i).filter(i => a[i] !== b[i])
 }
 
-function validateBlock(block: BlockKey, bytes: Uint8Array, transport: Transport, source: 'Backup' | 'New') {
+function validateBlock(block: BlockKey, bytes: Uint8Array, source: 'Backup' | 'New') {
   const label = `${source} ${BLOCK_LABELS[block]}`
   try {
     switch (block) {
@@ -179,10 +178,6 @@ function validateBlock(block: BlockKey, bytes: Uint8Array, transport: Transport,
       case 'gameLeds': decodeGameLeds(bytes); break
       case 'macroBuffer':
         if (!decodeMacroBuffer(bytes).length) throw Error('an empty image would erase macro memory')
-        if (transport !== 'wired' && bytes.length > RADIO_MAX_MACRO_BYTES) {
-          refuse('MACRO_VERIFY_LIMIT', `${label}: ${bytes.length} B cannot be verified over radio ` +
-            `(limit ${RADIO_MAX_MACRO_BYTES} B). Connect over USB-C.`)
-        }
     }
   } catch (error) {
     if (error instanceof WriteEngineError) throw error
@@ -202,7 +197,7 @@ function validateBackupImage(backup: BackupImage | undefined, transport: Transpo
   for (const key of keys) {
     if (!Object.hasOwn(COMMANDS, key)) refuse('BACKUP_INVALID', `Unknown backup block "${key}".`)
     const bytes = backup.blocks[key as BlockKey]
-    if (bytes !== undefined) validateBlock(key as BlockKey, bytes, transport, 'Backup')
+    if (bytes !== undefined) validateBlock(key as BlockKey, bytes, 'Backup')
   }
 }
 
@@ -214,7 +209,7 @@ type BlockPlan = {
 
 // Encodes and validates every frame before the first byte is sent.
 function planBlock(adapter: WriteAdapter, block: BlockKey, source: Uint8Array, kind: 'Backup' | 'New'): BlockPlan {
-  validateBlock(block, source, adapter.transport, kind)
+  validateBlock(block, source, kind)
   const bytes = source.slice()
   const op = operation(adapter, block, 'write', bytes.length)
   if (adapter.transport === 'wired') {
@@ -478,8 +473,8 @@ export async function refreshBlocks(
     const blank = !known && block === 'macroBuffer' && image.macrosBlank
     if (!known && !blank) refuse('BACKUP_MISSING_BLOCK', `${BLOCK_LABELS[block]} was not synced. Sync again first.`)
     const op = operation(adapter, block, 'read',
-      known?.length ?? (adapter.transport === 'wired' ? PAGE_SIZE : RADIO_MAX_MACRO_BYTES))
-    validateCommand(op)
+      known?.length ?? PAGE_SIZE)
+    validateCommand(block === 'macroBuffer' && adapter.transport !== 'wired' ? {...op, length: PAGE_SIZE} : op) // Radio reads it by page
     const first = await adapter.readBlock(op, signal)
     if (blank) {
       if (macroImageLength(first)) refuse('UNSTABLE_READ', 'Macros appeared on the keyboard since the last sync. Sync again.')
@@ -488,7 +483,7 @@ export async function refreshBlocks(
     if (!equalBytes(first, known!) && !equalBytes(first, await adapter.readBlock(op, signal))) {
       refuse('UNSTABLE_READ', `${BLOCK_LABELS[block]} changed between reads. Keep the keyboard idle and retry.`)
     }
-    validateBlock(block, first, adapter.transport, 'Backup')
+    validateBlock(block, first, 'Backup')
     fresh[block] = first
   }
   return fresh

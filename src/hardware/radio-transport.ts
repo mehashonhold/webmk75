@@ -1,6 +1,6 @@
 import {
-  GAME_BYTES, LIGHTING, MATRIX, MODEL_TAG, RGB_TABLE, TRANSPORTS,
-  buildWirelessQuery, sum8, validateReply, type Operation, type Transport,
+  GAME_BYTES, LIGHTING, MATRIX, MODEL_TAG, PAGE_SIZE, RGB_TABLE, TRANSPORTS,
+  buildWirelessQuery, macroImageLength, sum8, validateReply, type Operation, type Transport,
 } from '../protocol/index.ts'
 import {UnstableReadingError, closeDevice, delay, equalBytes, errorText, hasReport, hexByte} from '../shared.ts'
 import {after} from '../timer.ts'
@@ -32,7 +32,6 @@ type RadioIdentity = {tag: Uint8Array; length: number; woke: boolean}
 
 const {reportId, payloadLength, reportLength, chunkSize, readTimeoutMs} = TRANSPORTS.wireless
 const MAX_CHUNKS = 127
-export const RADIO_MAX_MACRO_BYTES = MAX_CHUNKS * chunkSize // 1778
 
 // Sent by the keyboard at any time. Byte 5 is the type: 02 = online state, 05 = battery (percent, flags).
 const NOTIFICATION = 0x0a
@@ -207,6 +206,18 @@ export async function readRadioLighting(
   return first
 }
 
+/** Reads macro memory page by page, as far as the macros reach. `length` says how far when that is already known. */
+export async function readRadioMacros(
+  device: HIDDevice, tag: Uint8Array | readonly number[], options: RadioQueryOptions = {}, length?: number,
+): Promise<Uint8Array> {
+  const pages = [await readRadioBlock(device, MACRO, 0, PAGE_SIZE, tag, options)]
+  const end = length ?? macroImageLength(pages[0])
+  while (pages.length * PAGE_SIZE < end) pages.push(await readRadioBlock(device, MACRO, pages.length, PAGE_SIZE, tag, options))
+  const bytes = new Uint8Array(pages.length * PAGE_SIZE)
+  pages.forEach((page, i) => bytes.set(page, i * PAGE_SIZE))
+  return bytes
+}
+
 export const readRadioPower = async (device: HIDDevice, tag: Uint8Array, options: RadioQueryOptions = {}) =>
   parsePower(await readRadioBlock(device, 0x4a, 0, 2, tag, options))
 
@@ -267,15 +278,14 @@ export async function readFullRadioSnapshot(
 
   return withRadioSession(device, {...options, lenient: true}, async ({tag, woke}) => {
     const warnings: string[] = []
-    const step = async <R>(name: string, command: number, selector: number, length: number, use: (b: Uint8Array) => R) => {
+    const step = async <R>(name: string, read: () => Promise<R>) => {
       await delay(extendedDelayMs, signal)
-      const value = await readOptional(device, name, warnings,
-        async () => use(await readRadioBlock(device, command, selector, length, tag, largeQuery)),
-        signal, extendedDelayMs && Math.max(200, extendedDelayMs * 4))
+      const value = await readOptional(device, name, warnings, read, signal, extendedDelayMs && Math.max(200, extendedDelayMs * 4))
       onProgress?.(name)
       return value
     }
-    const same = (bytes: Uint8Array) => bytes
+    const block = (name: string, command: number, selector: number, length: number) =>
+      step(name, () => readRadioBlock(device, command, selector, length, tag, largeQuery))
 
     await delay(lightingDelayMs, signal)
     const lighting = await readRadioLighting(device, tag, {...query, repeatDelayMs: lightingRepeatDelayMs})
@@ -288,11 +298,11 @@ export async function readFullRadioSnapshot(
       capturedAt: Date.now(),
       lighting,
       power,
-      baseMatrix: await step('baseMatrix', 0x41, 0, MATRIX.size, same),
-      fn1Matrix: await step('fn1Matrix', 0x41, 1, MATRIX.size, same),
-      palette: await step('palette', 0x49, 0, RGB_TABLE.size, same),
-      gameLeds: await step('gameLeds', 0x42, 0, GAME_BYTES, same),
-      ...await step('macroBuffer', MACRO, 0, RADIO_MAX_MACRO_BYTES, macroFields),
+      baseMatrix: await block('baseMatrix', 0x41, 0, MATRIX.size),
+      fn1Matrix: await block('fn1Matrix', 0x41, 1, MATRIX.size),
+      palette: await block('palette', 0x49, 0, RGB_TABLE.size),
+      gameLeds: await block('gameLeds', 0x42, 0, GAME_BYTES),
+      ...await step('macroBuffer', async () => macroFields(await readRadioMacros(device, tag, largeQuery))),
     }
     signal?.throwIfAborted()
     onProgress?.('complete')
