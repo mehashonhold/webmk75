@@ -26,7 +26,7 @@ Tested revisions: 2.4 GHz 3001, Bluetooth 6701, USB-C 2008.
 
 - Release leftovers are listed under [Before launch](roadmap.md#before-launch).
 - The 2026-12-25 USB-C read lists 10 notes about unknown actions, all in slots the editor has no key for (base 23, 29, 41, 47, 70, 75, 76, 85, 86, FN1 75). They are kept as they are. Decide before launch whether to hide them.
-- Nobody has looked at live colors on the keys yet: whether they are right, whether unlit keys go dark, and how the keyboard returns to its own lighting.
+- Nobody has looked at live colors on the keys yet: whether they are right, whether unlit keys go dark, and how the keyboard returns to its own lighting. Live colors now also wait for Allow writing, which was added after the keyboard session.
 - That holding a key with `0D 01` opens FN2 is static analysis. No key was pressed.
 - Music lighting was not tried with real sound.
 - Editing macros a second time when they already use more than 512 B is tested in simulation only. So is asking again for a lost 2.4 GHz packet, because none was lost.
