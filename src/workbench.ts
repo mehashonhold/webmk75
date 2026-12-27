@@ -479,7 +479,10 @@ export function createWorkbench(host: WorkbenchHost) {
       host.log(status)
       host.status('Backup restored', status, 'success')
       closeModal($('dryRunDialog'))
-      setBanner({tone: 'ok', title: 'Backup restored', detail: `${labels(planned)} written and verified. Undo brings your draft back.`})
+      const written = result.results.filter(r => r.framesSent).map(r => r.block)
+      setBanner({tone: 'ok', title: 'Backup restored', detail: `${written.length
+        ? `${labels(written)} written and verified.${written.length < planned.length ? ' The rest already matched.' : ''}`
+        : 'The keyboard already had these settings.'} Undo brings your draft back.`})
     })
   }
 
