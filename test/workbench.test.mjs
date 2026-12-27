@@ -98,14 +98,19 @@ test('live effects play on the keys, step aside for an Apply and store nothing',
   click('[data-tab=keys]')
   click('[data-key=J]')
   ;[...document.querySelectorAll('#actions button')].find((node) => node.textContent === 'Esc').click()
-  const atWrites = [] // Pictures sent before each write frame, and the last one's selector
-  keyboard.onWrite = () => { atWrites.push([keyboard.live.length, keyboard.live.at(-1).selector]) }
+  // Pictures sent before each write and each read, up to the last read that verifies the Apply
+  const steps = []
+  const mark = (kind) => () => { steps.push([kind, keyboard.live.length, keyboard.live.at(-1).selector]) }
+  keyboard.onWrite = mark('write')
+  keyboard.onReply = mark('read')
   await apply()
   await idle()
+  keyboard.onWrite = keyboard.onReply = undefined
   assert.match(banner(), /^Applied and verified: Base keymap/)
   const during = keyboard.live.findIndex(({selector}) => selector === 2)
-  assert.ok(during > 0 && atWrites.length > 0)
-  assert.ok(atWrites.every(([sent, last]) => sent === during + 1 && last === 2), 'the keys are handed back before the first write, and stay so until the last')
+  const kinds = steps.map(([kind]) => kind)
+  assert.ok(during > 0 && kinds.includes('write') && kinds.lastIndexOf('read') > kinds.lastIndexOf('write'))
+  assert.ok(steps.every(([, sent, last]) => sent === during + 1 && last === 2), 'the keys are handed back before the Apply, and stay so until it is verified')
   await until(() => keyboard.live.length > during + 1, 'the effect to go on after the Apply')
 
   click('#writeModeToggle')
