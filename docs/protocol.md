@@ -28,7 +28,7 @@ The same number means different things per transport (radio `05` reads identity,
 | Key matrix | 512 | `41` / `01` | `83` / `03` | layer (0 Base, 1 FN1) |
 | Palette | 512 | `49` / `09` | `8A` / `0A` | 0 |
 | Per-key LEDs | 378 | `42` / `02` | `86` / `06` | 0 |
-| Macros | ≤4096 | `43` / `03` | `85` / `05` | 0, radio write: 512 B page |
+| Macros | ≤4096 | `43` / `03` | `85` / `05` | 0, radio: 512 B page |
 | Power | 2 | `4A` / none | `87` / none | 0, USB 2 |
 
 **Never send:** factory reset (radio `06`, USB `11`), radio `0A` (profile write, its ACK looks like a status message), and anything not in this table. No firmware-version or DFU command is known.
@@ -40,7 +40,9 @@ The same number means different things per transport (radio `05` reads identity,
 - **Lighting `0E` [HW]:** `00` on USB-C, `01` on 2.4 GHz, `02` on Bluetooth. The keyboard sets it itself. Kept as read.
 - **Unsolicited `0A`** frames arrive at any time [HW]: `13 0A 01 00 04 type value ...`. Type `02` = online (1) or offline (0), type `05` = battery. Skip them, never treat them as a reply.
 - **Short replies [HW]:** matrix stops at 504 B and palette at 490 B. The missing tail is zeros plus the trailer.
-- **Macro reads** stop at 1778 B (127 chunks). Larger images need USB-C.
+- **Macro reads [HW]** return one 512 B page (37 chunks). The selector picks page 0..7, as in macro writes. Seen on 2.4 GHz, 2026-12-27.
+- **A new query cuts off a running reply [HW]** within one chunk, and the new answer arrives complete. 10 of 10 on 2.4 GHz.
+- **Chunk pace on 2.4 GHz [HW]:** first chunk within 16 ms, then at most 12 ms apart. 70 key matrix reads, none incomplete.
 - **Bluetooth drops chunks [HW]** when its transmit queue overflows. Resend the query with a gap that grows 1–2 ms each time and merge the bursts. `07` gets no answer there.
 - **2.4 GHz loses single chunks [HW]** now and then (seen: 26 of 27, 36 of 37). Resend the query every 1.5 s and merge.
 - **USB replies can be short [HW]:** 8 header bytes plus the data.

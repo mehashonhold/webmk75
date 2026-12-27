@@ -209,18 +209,15 @@ test('2.4 GHz asks again for a lost chunk instead of waiting for the timeout', a
   assert.equal(keyboard.reads.length, 2)
 })
 
-test('radio macros stop at 1778 bytes, USB-C reads all 4096', async () => {
-  for (const [transport, pairs, fits] of [['wireless', 221, true], ['wireless', 222, false], ['wired', 500, true]]) {
+test('macros of any size are read over every connection, no more pages than needed', async () => {
+  for (const transport of ['wireless', 'bluetooth', 'wired']) for (const [pairs, pages] of [[2, 1], [63, 2], [500, 8]]) {
     const keyboard = createVirtualKeyboard(transport)
     const image = macroImage(pairs, 'MM')
     keyboard.memory.macros[0].set(image)
     const {snapshot, warnings} = await sync(keyboard)
-    if (fits) assert.deepEqual(snapshot.macroBuffer, image)
-    else {
-      assert.equal(snapshot.macroBuffer, undefined)
-      assert.equal(snapshot.macrosBlank, undefined)
-      assert.match(warnings[0], /USB-C/)
-    }
+    assert.deepEqual(warnings, [])
+    assert.deepEqual(snapshot.macroBuffer, image)
+    if (transport !== 'wired') assert.equal(keyboard.reads.filter(name => name === 'macros').length, pages)
   }
 })
 

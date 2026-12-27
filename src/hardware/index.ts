@@ -2,7 +2,7 @@ import {PAGE_SIZE, TRANSPORTS, type Transport} from '../protocol/index.ts'
 import {delay, errorText, orAborted, within} from '../shared.ts'
 import {TRANSPORT_LABELS, type Power, type SnapshotResult} from './blocks.ts'
 import {
-  RADIO_MAX_MACRO_BYTES, matchesRadioDevice, radioTransport, readFullRadioSnapshot, readRadioBlock, readRadioPower, sendRadioChunk,
+  matchesRadioDevice, radioTransport, readFullRadioSnapshot, readRadioBlock, readRadioMacros, readRadioPower, sendRadioChunk,
   withRadioSession, type RadioOnlineOptions,
 } from './radio-transport.ts'
 import {WIRED_TIMEOUT_MS, isWiredDevice, readFullWiredSnapshot, readWiredBlock, readWiredPower, withWiredSession} from './wired-transport.ts'
@@ -99,10 +99,10 @@ export function createWebHidWriteAdapter(
       const signal = AbortSignal.any(stop ? [stop, lost] : [lost])
       try {
         if (transport === 'wired') return await orAborted(readWiredBlock(device, command, selector, length, modelTag, {signal}), lost)
-        const macros = command === 0x43 // The reply runs to the end of macro memory, past the image.
-        const bytes = await readRadioBlock(device, command, selector, macros ? RADIO_MAX_MACRO_BYTES : length, modelTag,
-          {signal, lenient: true, timeoutMs: bluetooth && length >= PAGE_SIZE / 2 ? 12_000 : undefined})
-        return macros ? bytes.subarray(0, length) : bytes
+        const macros = command === 0x43 // Whole pages come back, however short the image is.
+        const options = {signal, lenient: true, timeoutMs: bluetooth && (macros || length >= PAGE_SIZE / 2) ? 12_000 : undefined}
+        return macros ? (await readRadioMacros(device, modelTag, options, length)).subarray(0, length)
+          : await readRadioBlock(device, command, selector, length, modelTag, options)
       } catch (error) {
         if (lost.aborted || (!stop?.aborted && isGone(device, error))) throw Error(`Device disconnected: ${errorText(error)}`)
         throw error

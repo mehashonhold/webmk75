@@ -57,7 +57,7 @@ export function parsePower(bytes: Uint8Array): Power {
 export function macroFields(bytes: Uint8Array): Pick<RawHardwareSnapshot, 'macroBuffer' | 'macrosBlank'> {
   const length = macroImageLength(bytes)
   if (length > bytes.length) {
-    throw Error(`Macros use ${length} B but this connection can read only ${bytes.length} B. Sync over USB-C.`)
+    throw Error(`Macros use ${length} B but only ${bytes.length} B were read.`)
   }
   return length ? {macroBuffer: bytes.slice(0, length)} : {macrosBlank: true}
 }

@@ -54,4 +54,3 @@ Both are under **Settings → Backups and diagnostics**, after a scan with **Con
 - **No device in the picker:** use desktop Chrome or Edge on `localhost` or HTTPS, not an embedded preview.
 - **Offline or timeout:** tap Shift to wake the keyboard, check the mode switch and close the LINGBAO app.
 - **Very slow or failing over Bluetooth:** keep the window in view. Browsers slow hidden pages, and the worker that keeps the pace is only proven in simulation.
-- **Macros too large to read over radio:** connect over USB-C.

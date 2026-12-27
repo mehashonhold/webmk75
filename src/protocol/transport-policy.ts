@@ -78,7 +78,7 @@ export function validateCommand(op: Operation, policy: Policy = {}) {
     throw Error('MK75 model tag required')
   }
   const wired = transport === 'wired'
-  const page = !wired && kind === 'macro' && direction === 'write'
+  const page = !wired && kind === 'macro'
   if (kind === 'matrix') integer(selector, 0, 3, 'Layer')
   else if (page) integer(selector, 0, 7, 'Page')
   else {
@@ -91,8 +91,8 @@ export function validateCommand(op: Operation, policy: Policy = {}) {
     palette: RGB_TABLE.size, game: GAME_BYTES,
   }
   if (kind === 'macro') {
-    // Single wireless 43 reply has a seven-bit count. Only writes use outer page selectors.
-    integer(length, 1, wired ? MAX_MACRO_BYTES : page ? PAGE_SIZE : 127 * expected.chunkSize, 'Macro length')
+    // Radio transfers one page at a time, chosen by the selector.
+    integer(length, 1, page ? PAGE_SIZE : MAX_MACRO_BYTES, 'Macro length')
   } else if (length !== fixed[kind] && !(kind === 'identity' && !wired && length === 10)) {
     throw Error('Unexpected command length')
   }
