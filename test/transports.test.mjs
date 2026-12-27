@@ -195,8 +195,8 @@ test('2.4 GHz does not repeat a query while chunks still arrive, and lets a repe
   await keyboard.device.open()
   const wait = (ms) => new Promise((done) => setTimeout(done, ms))
   const slowly = async (frames, gap) => { for (const frame of frames) { await wait(gap); keyboard.emit(frame) } }
-  keyboard.onReply = (frames) => { void slowly(frames, 60); return [] } // 10 chunks in 600 ms, twice the first wait
-  assert.deepEqual(await readRadioBlock(keyboard.device, 0x44, 0, 128, MODEL_TAG), keyboard.memory.lighting[0])
+  keyboard.onReply = (frames) => { void slowly(frames, 15); return [] } // 36 chunks, together longer than any wait
+  assert.deepEqual(await readRadioBlock(keyboard.device, 0x41, 0, 512, MODEL_TAG), keyboard.memory.matrix[0])
   assert.equal(keyboard.reads.length, 1)
 
   let ended = 0
