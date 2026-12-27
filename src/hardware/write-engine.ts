@@ -474,7 +474,7 @@ export async function refreshBlocks(
     if (!known && !blank) refuse('BACKUP_MISSING_BLOCK', `${BLOCK_LABELS[block]} was not synced. Sync again first.`)
     const op = operation(adapter, block, 'read',
       known?.length ?? PAGE_SIZE)
-    validateCommand(op)
+    validateCommand(block === 'macroBuffer' && adapter.transport !== 'wired' ? {...op, length: PAGE_SIZE} : op) // Radio reads it by page
     const first = await adapter.readBlock(op, signal)
     if (blank) {
       if (macroImageLength(first)) refuse('UNSTABLE_READ', 'Macros appeared on the keyboard since the last sync. Sync again.')

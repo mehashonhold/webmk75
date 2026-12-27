@@ -228,6 +228,13 @@ test('the keymap layers are written with a pause between them', async () => {
   assert.ok(at['writing fn1Matrix'] - at['verifying baseMatrix'] >= 110)
 })
 
+for (const transport of TRANSPORTS) test(`${transport}: macros over one page can be read again before another edit`, async () => {
+  const {adapter, backup} = await setup(transport, macroImage(150))
+  assert.ok(backup.blocks.macroBuffer.length > 1024)
+  const fresh = await refreshBlocks(adapter, backup, ['macroBuffer'])
+  assert.deepEqual(fresh.macroBuffer, backup.blocks.macroBuffer)
+})
+
 test('refreshBlocks picks up changes made on the keyboard and refuses unstable reads', async () => {
   const {keyboard, adapter, backup} = await setup('wired')
   keyboard.memory.lighting[0].set(factoryLighting({0x3a: 1}))
