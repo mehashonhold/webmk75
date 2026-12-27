@@ -20,6 +20,7 @@ import {
   encodeMacroBuffer,
   encodeRgbTable,
   hidAction,
+  isProtectedSlot,
 } from '../src/protocol/index.ts'
 import {profile as createFallbackProfile} from '../src/ui/mk75-data.ts'
 import {
@@ -28,6 +29,7 @@ import {
   macroProblem,
 } from '../src/hardware/profile-mapper.ts'
 import {parseAction} from '../src/key-actions.ts'
+import {isValidProfile} from '../src/ui/storage.ts'
 import {countChanges, diffProfiles, estimateSizes} from '../src/ui/profile-diff.ts'
 
 const defaultGame = ['Escape', 'W', 'A', 'S', 'D', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight']
@@ -613,6 +615,17 @@ test('the review lists each change once, with the blocks it touches', () => {
   assert.deepEqual(rows.find((row) => row.layer === 'Base'), {block: 'baseMatrix', label: 'J', from: 'J', to: 'Esc', layer: 'Base'})
   const sizes = estimateSizes(sections, draft)
   assert.deepEqual([sizes.lighting, sizes.baseMatrix, sizes.fn1Matrix, sizes.gameLeds], [128, 512, 512, 378])
+})
+
+test('the FN key on the FN1 layer, as real keyboards store it, leaves a profile that can be saved', () => {
+  const snapshot = makeFullSnapshot()
+  const fn1Matrix = snapshot.fn1Matrix.slice()
+  fn1Matrix.set([0x0d, 0, 0, 0], 59 * 4)
+  const {profile} = hydrateProfileFromSnapshot({...snapshot, fn1Matrix}, createFallbackProfile(0, defaultGame))
+  assert.equal(profile.maps[1].FN, undefined)
+  assert.ok(isProtectedSlot(0, 59) && isProtectedSlot(1, 59), 'and the editor does not offer to change it')
+  assert.ok(isValidProfile(profile))
+  assert.deepEqual(encodeProfileToHardwareBlocks(profile, {...snapshot, fn1Matrix}).changedBlocks, {})
 })
 
 test('a sleep time the editor does not list shows the closest shorter one and is kept', () => {
