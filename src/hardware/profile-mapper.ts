@@ -89,6 +89,7 @@ function keyLabels(block: Uint8Array, layer: number, macroNames: string[], warn:
     const bytes = block.subarray(slot * 4, slot * 4 + 4)
     if (defaultBytes(layer, slot).every((b, i) => bytes[i] === b)) continue
     const key = SLOT_KEYS.get(slot)
+    if (key === 'FN') continue // Cannot be edited. The keyboard also lists it on the FN1 layer, where it is no edit.
     const label = formatAction(action, macroNames)
     if (key && label) labels[key] = label
     else {
