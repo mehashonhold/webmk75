@@ -164,14 +164,17 @@ export async function readRadioBlock(
     send().catch(() => {}) // The timeout reports a link that stays silent.
   }
 
-  // The 2.4 GHz link drops single chunks now and then. Each repeat waits longer, so a slow link is not flooded.
+  // The 2.4 GHz link drops single chunks now and then. While nothing comes back, each repeat waits longer.
   let stopWaiting = () => {}
-  function askOnSilence(from: number) {
-    const limit = Math.min(MAX_SILENCE_MS, (lastChunk ? SILENCE_MS : FIRST_REPLY_MS) * 2 ** (bursts - 1))
-    stopWaiting = after(from + limit - performance.now(), () => {
-      const silent = lastChunk <= from
-      if (silent) askAgain()
-      askOnSilence(silent ? performance.now() : lastChunk)
+  let nextCheck = 0
+  function checkIn(ms: number) {
+    stopWaiting()
+    nextCheck = performance.now() + ms
+    stopWaiting = after(ms, () => {
+      const left = lastChunk + SILENCE_MS - performance.now()
+      if (left > 0) return checkIn(left)
+      askAgain()
+      checkIn(Math.min(MAX_SILENCE_MS, FIRST_REPLY_MS * 2 ** (bursts - 1)))
     })
   }
 
@@ -184,6 +187,7 @@ export async function readRadioBlock(
       const block = collector.accept(frame)
       lastChunk = performance.now()
       if (block) reply.resolve(block)
+      else if (nextCheck > lastChunk + SILENCE_MS) checkIn(SILENCE_MS) // The reply is running, so a short pause counts
     } catch (error) {
       reply.reject(error)
     }
@@ -197,7 +201,7 @@ export async function readRadioBlock(
     const large = LARGE_READS.includes(command)
     const gap = large ? 360 : 210
     for (let k = 0, at = gap; at < timeoutMs - 250 && k < 30; at += gap + ++k * (large ? 2 : 1)) timers.push(after(at, askAgain))
-  } else if (repeats) askOnSilence(performance.now())
+  } else if (repeats) checkIn(FIRST_REPLY_MS)
   signal?.addEventListener('abort', onAbort, {once: true})
   device.addEventListener('inputreport', onReport)
   try {

@@ -232,7 +232,7 @@ test('2.4 GHz asks again for a lost chunk instead of waiting for the timeout', a
   keyboard.onReply = (frames, {count}) => count === 1 ? frames.slice(0, -1) : frames // As seen on hardware: 26 of 27
   const started = Date.now()
   assert.deepEqual(await readRadioBlock(keyboard.device, 0x42, 0, 378, MODEL_TAG), keyboard.memory.gameLeds[0])
-  assert.ok(Date.now() - started < 900)
+  assert.ok(Date.now() - started < 270, 'before the wait for a reply that never starts')
   assert.equal(keyboard.reads.length, 2)
 })
 
