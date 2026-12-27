@@ -62,7 +62,7 @@ const autoSetting = {
 }
 
 const SYNC_PERCENT: Record<string, number> = {
-  opened: 8, online: 14, identity: 22, lighting: 34, power: 40, baseMatrix: 54, fn1Matrix: 68, palette: 80, gameLeds: 90, macroBuffer: 97,
+  opened: 8, online: 14, identity: 22, lighting: 34, power: 40, baseMatrix: 54, fn1Matrix: 68, fn2Matrix: 44, palette: 80, gameLeds: 90, macroBuffer: 97,
 }
 const POWER_POLL_MS = 30_000
 const ACTIVE_MS = 60_000 // Polling may keep the keyboard awake, so on battery it stops when the user leaves the page alone

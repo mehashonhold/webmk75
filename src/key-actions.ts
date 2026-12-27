@@ -63,6 +63,7 @@ export const ACTION_GROUPS = {
     'Scroll down': mouse(9, 0), Back: mouse(4), Forward: mouse(5),
   },
   controls: {
+    'FN2 (hold)': {type: 'fn', layer: 2},
     'Brightness +': lighting(3, 1, 0), 'Brightness −': lighting(3, 2, 0), 'Speed +': lighting(4, 1, 0),
     'Speed −': lighting(4, 2, 0), 'Backlight toggle': system(0x13), 'Cycle effect': lighting(0, 0, 0),
     'Cycle color': lighting(2, 0, 0), 'Side brightness': lighting(3, 0, 1), 'Side color': lighting(2, 0, 1),
@@ -71,7 +72,7 @@ export const ACTION_GROUPS = {
     Mac: system(0x0f), '2.4 GHz': system(8), 'Bluetooth 1': system(5), 'Bluetooth 2': system(6), 'Bluetooth 3': system(7),
   },
   // Decoded and shown, never offered.
-  reserved: {'Factory reset': system(4), Wheel: system(0x14), FN: {type: 'fn', layer: 1}, FN2: {type: 'fn', layer: 2}},
+  reserved: {'Factory reset': system(4), Wheel: system(0x14), FN: {type: 'fn', layer: 1}},
 } satisfies Record<string, Record<string, KeyAction>>
 
 const LABEL_ACTIONS = new Map<string, KeyAction>(Object.values(ACTION_GROUPS).flatMap(group => Object.entries(group)))
@@ -108,10 +109,14 @@ export function parseAction(label: string): KeyAction {
   return hidAction(plain[0], plain[1], mask)
 }
 
-const defaults = [BASE_KEYS, FN1_DEFAULTS].map(keys => new Map(keys.map(key => [key.slot, key.bytes])))
-/** Factory bytes for a slot. FN1 slots without a function are empty. */
+/** Holding FN reaches FN1. FN2 is empty from the factory and has no key of its own until one is assigned. */
+export const LAYERS = ['Base', 'FN1', 'FN2'] as const
+const defaults = [BASE_KEYS, FN1_DEFAULTS, []].map(keys => new Map(keys.map(key => [key.slot, key.bytes])))
+/** Factory bytes for a slot. FN slots without a function are empty. */
 export const defaultBytes = (layer: number, slot: number): readonly number[] => defaults[layer].get(slot) ?? [0, 0, 0, 0]
 
 /** Factory FN1 functions by key ID. */
 export const FN_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
   FN1_DEFAULTS.map(({slot, bytes}) => [SLOT_KEYS.get(slot)!, formatAction(decodeKeyAction(Uint8Array.from(bytes)))!]))
+/** What a key does from the factory, for the FN layers. The Base layer uses the key's own name. */
+export const layerLabel = (layer: number, id: string): string | undefined => layer === 1 ? FN_LABELS[id] : undefined

@@ -120,6 +120,7 @@ const COMMANDS: Record<BlockKey, readonly [number, number, number, number, numbe
   palette: [0x49, 0x09, 0x8a, 0x0a, 0],
   baseMatrix: [0x41, 0x01, 0x83, 0x03, 0],
   fn1Matrix: [0x41, 0x01, 0x83, 0x03, 1],
+  fn2Matrix: [0x41, 0x01, 0x83, 0x03, 2],
   gameLeds: [0x42, 0x02, 0x86, 0x06, 0],
   macroBuffer: [0x43, 0x03, 0x85, 0x05, 0],
 }
@@ -176,6 +177,7 @@ function validateBlock(block: BlockKey, bytes: Uint8Array, transport: Transport,
       case 'palette': decodeRgbTable(bytes); break
       case 'baseMatrix': validateLayerRecovery(bytes, 0); break
       case 'fn1Matrix': validateLayerRecovery(bytes, 1); break
+      case 'fn2Matrix': validateLayerRecovery(bytes, 2); break
       case 'gameLeds': decodeGameLeds(bytes); break
       case 'macroBuffer':
         if (!decodeMacroBuffer(bytes).length) throw Error('an empty image would erase macro memory')

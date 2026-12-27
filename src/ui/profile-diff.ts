@@ -1,9 +1,9 @@
 import {GAME_BYTES, LED_OPTIONS, LIGHTING, MATRIX, RGB_TABLE} from '../protocol/index.ts'
 import {type BlockKey} from '../hardware/blocks.ts'
-import {FN_LABELS, KEY_NAMES, MACRO_PREFIX} from '../key-actions.ts'
+import {KEY_NAMES, LAYERS, MACRO_PREFIX, layerLabel} from '../key-actions.ts'
 import {OFF, SLEEP_LABELS, bytes, effects, type Profile} from './mk75-data.ts'
 
-export type Change = {block: BlockKey; label: string; from: string; to: string; layer?: 'Base' | 'FN1'}
+export type Change = {block: BlockKey; label: string; from: string; to: string; layer?: (typeof LAYERS)[number]}
 export type DiffSection = {title: string; changes: Change[]}
 export type BlockSizes = Partial<Record<BlockKey, number>>
 
@@ -33,12 +33,12 @@ export function diffProfiles(baseline: Profile, draft: Profile): DiffSection[] {
     add('lighting', 'Side light', SIDE_MODES[baseline.side], SIDE_MODES[draft.side])
   })
   section('Keymap', add => {
-    for (const layer of [0, 1]) {
-      const [a, b] = [baseline.maps[layer], draft.maps[layer]]
+    for (const [layer, block] of (['baseMatrix', 'fn1Matrix', 'fn2Matrix'] as const).entries()) {
+      const [a, b] = [baseline.maps[layer] ?? {}, draft.maps[layer] ?? {}]
       for (const key of keysOf(a, b)) {
         const name = KEY_NAMES.get(key) ?? key
-        const factory = layer ? FN_LABELS[key] ?? 'None' : name
-        add(layer ? 'fn1Matrix' : 'baseMatrix', name, a[key] ?? factory, b[key] ?? factory, layer ? 'FN1' : 'Base')
+        const factory = layer ? layerLabel(layer, key) ?? 'None' : name
+        add(block, name, a[key] ?? factory, b[key] ?? factory, LAYERS[layer])
       }
     }
   })
@@ -101,7 +101,7 @@ export const countChanges = (sections: DiffSection[]) => sections.reduce((sum, {
 /** The blocks these changes would touch. Used without a keyboard, when there is nothing to encode against. */
 export function estimateSizes(sections: DiffSection[], draft: Profile): BlockSizes {
   const full: Record<BlockKey, number> = {
-    lighting: LIGHTING.size, palette: RGB_TABLE.size, baseMatrix: MATRIX.size, fn1Matrix: MATRIX.size,
+    lighting: LIGHTING.size, palette: RGB_TABLE.size, baseMatrix: MATRIX.size, fn1Matrix: MATRIX.size, fn2Matrix: MATRIX.size,
     gameLeds: GAME_BYTES, macroBuffer: bytes(draft.macros),
   }
   return Object.fromEntries(sections.flatMap(({changes}) => changes.map(({block}) => [block, full[block]])))

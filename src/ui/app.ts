@@ -1,8 +1,8 @@
 import {LED_OPTIONS, encodeKeyAction, isProtectedSlot, type Transport} from '../protocol/index.ts'
 import {TRANSPORT_LABELS, type Power} from '../hardware/blocks.ts'
 import {
-  ACTION_GROUPS, EXTRA_KEY_NAMES, FN_LABELS, KEY_NAMES, KEY_SLOTS, MACRO_PREFIX, MODIFIERS,
-  defaultBytes, formatAction, hidFromName, parseAction,
+  ACTION_GROUPS, EXTRA_KEY_NAMES, KEY_NAMES, LAYERS, KEY_SLOTS, MACRO_PREFIX, MODIFIERS,
+  defaultBytes, formatAction, hidFromName, layerLabel, parseAction,
 } from '../key-actions.ts'
 import {setupDock, setupTransportSwitch} from './workspace.ts'
 import {customSelect, syncSelect} from './custom-select.ts'
@@ -91,7 +91,7 @@ export const applyHardwareLighting = (block: Uint8Array, transport: Transport, c
   loadHardwareLighting(block, TRANSPORT_LABELS[transport], colors)
 
 const protectedKey = (id: string) => isProtectedSlot(layer, KEY_SLOTS.get(id)!)
-const original = (k: Key) => (layer ? FN_LABELS[k.id] ?? 'None' : k.desc)
+const original = (k: Key) => (layer ? layerLabel(layer, k.id) ?? 'None' : k.desc)
 const assigned = (k: Key) => p.maps[layer][k.id] ?? original(k)
 const SHORT: [RegExp | string, string][] = [
   [MACRO_PREFIX, ''], [/(b)rightness/i, '$1right'], ['Bluetooth', 'BT'], ['Previous', 'Prev'], ['Volume down', 'Vol −'],
@@ -104,7 +104,7 @@ const legend = (label: string) => SHORT.reduce((text, [from, to]) => text.replac
 function mark() {
   for (const k of keys.values()) {
     const b = k.b
-    const label = p.maps[layer][k.id] ?? (layer ? FN_LABELS[k.id] : undefined)
+    const label = p.maps[layer][k.id] ?? layerLabel(layer, k.id)
     const mapping = tab === 'keys'
     b.classList.toggle('selected', mapping && selected === k.id)
     b.classList.toggle('changed', mapping && p.maps[layer][k.id] !== undefined)
@@ -504,18 +504,20 @@ function inspect() {
   $('assigned').textContent = assigned(k)
   $('guard').textContent = protectedKey(selected)
     ? 'Protected. The keyboard needs this key for layers, recovery or switching systems.'
-    : 'Select a key on the keyboard, then choose its action.'
+    : layer === 2 && !Object.values(p.maps[0]).includes('FN2 (hold)')
+      ? 'No key opens this layer yet. On the Base layer, give a key the action FN2 (hold) under MK75 Controls.'
+      : 'Select a key on the keyboard, then choose its action.'
   btn('restoreKey').disabled = p.maps[layer][selected] === undefined
   changedKeys()
   actions()
   mark()
 }
-/** Every remapped key on both layers. A click opens it. */
+/** Every remapped key on every layer. A click opens it. */
 function changedKeys() {
   const list = p.maps.flatMap((map, at) => Object.entries(map).map(([id, label]) => ({at, id, label})))
   $('changedKeys').hidden = !list.length
   $('changedKeys').replaceChildren(el('strong', '', `Changed keys (${list.length})`), ...list.map(({at, id, label}) =>
-    button(`${at ? 'FN1 ' : ''}${keys.get(id)!.desc} → ${label}`, () => {
+    button(`${at ? LAYERS[at] + ' ' : ''}${keys.get(id)!.desc} → ${label}`, () => {
       selected = id
       setLayer(at)
       inspect()
@@ -536,7 +538,7 @@ all('#layers button').forEach(
       setLayer(i)
       if (tab === 'keys') inspect()
       else mark()
-      flash((i ? 'FN1' : 'Base') + ' layer', 'hud')
+      flash(LAYERS[i] + ' layer', 'hud')
     }),
 )
 function paintPanel() {

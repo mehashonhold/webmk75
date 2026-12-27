@@ -1,6 +1,6 @@
 import {customSelect, syncSelect} from './custom-select.ts'
 import {$, btn, button, el, flash, icon, options} from './dom.ts'
-import {EXTRA_KEY_NAMES, KEY_NAMES, MACRO_PREFIX} from '../key-actions.ts'
+import {EXTRA_KEY_NAMES, KEY_NAMES, LAYERS, MACRO_PREFIX} from '../key-actions.ts'
 import {macroProblem} from '../hardware/profile-mapper.ts'
 import {MAX_MACRO_BYTES} from '../protocol/index.ts'
 import {keys} from './keyboard-renderer.ts'
@@ -196,7 +196,7 @@ export function macroPanel() {
   updateBudget()
   const label = MACRO_PREFIX + m.name
   const uses = p.maps.flatMap((map, layer) =>
-    Object.keys(map).filter(id => map[id] === label).map(id => (layer ? 'FN1 ' : '') + KEY_NAMES.get(id)))
+    Object.keys(map).filter(id => map[id] === label).map(id => (layer ? LAYERS[layer] + ' ' : '') + KEY_NAMES.get(id)))
   $('macroUse').textContent = uses.length ? `Plays on ${uses.join(', ')}` : 'Not on any key yet'
 }
 $('addStep').onclick = () => {

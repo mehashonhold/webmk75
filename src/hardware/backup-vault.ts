@@ -41,7 +41,7 @@ type BackupVault = {
 }
 
 const layouts: Partial<Record<BlockKey, {size: number; offset: number; trailer: readonly number[]}>> = {
-  lighting: LIGHTING, palette: RGB_TABLE, baseMatrix: MATRIX, fn1Matrix: MATRIX,
+  lighting: LIGHTING, palette: RGB_TABLE, baseMatrix: MATRIX, fn1Matrix: MATRIX, fn2Matrix: MATRIX,
   gameLeds: {size: GAME_BYTES, offset: 0, trailer: []},
 }
 const RECORD_KEYS = ['id', 'version', 'format', 'label', 'capturedAt', 'transport', 'modelTag', 'digest', 'blocks']
