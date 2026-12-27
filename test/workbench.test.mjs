@@ -49,7 +49,15 @@ async function apply() {
 before(async () => {
   dom = new JSDOM(readFileSync(new URL('../index.html', import.meta.url), 'utf8'))
   Object.defineProperty(dom.window, 'isSecureContext', {value: true})
-  const locks = {request: async (name, options, run) => run({name})}
+  let held // One holder at a time, as in a browser. Without that, a battery read could close the keyboard during an Apply.
+  const locks = {async request(name, {ifAvailable, signal}, run) {
+    if (held && ifAvailable) return run(null)
+    while (held) await held
+    signal?.throwIfAborted()
+    const result = Promise.resolve(run({name}))
+    held = result.then(() => {}, () => {}).then(() => { held = undefined })
+    return result
+  }}
   for (const [key, value] of Object.entries({
     window: dom.window, document: dom.window.document, Option: dom.window.Option,
     navigator: {hid, locks, clipboard: {writeText: async () => {}}}, localStorage: createMemoryStorage(),
