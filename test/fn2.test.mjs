@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {encodeProfileToHardwareBlocks, hydrateProfileFromSnapshot} from '../src/hardware/profile-mapper.ts'
-import {MODEL_TAG} from '../src/protocol/index.ts'
+import {MODEL_TAG, isProtectedSlot} from '../src/protocol/index.ts'
 import {profile as createProfile} from '../src/ui/mk75-data.ts'
 import {diffProfiles} from '../src/ui/profile-diff.ts'
 import {isValidProfile, withAllLayers} from '../src/ui/storage.ts'
@@ -11,6 +11,7 @@ test('the FN2 layer starts empty, needs a key that opens it, and is written on i
   const snapshot = {transport: 'wireless', modelTag: Uint8Array.from(MODEL_TAG), capturedAt: 0, macrosBlank: true, ...createVirtualKeyboard('wireless').blocks()}
   const {profile} = hydrateProfileFromSnapshot(snapshot, createProfile(0, ['W', 'A']))
   assert.deepEqual(profile.maps[2], {})
+  assert.ok([0, 1, 2].every((layer) => isProtectedSlot(layer, 59)), 'the FN key itself is never offered')
   profile.maps[0].PageDown = 'FN2 (hold)'
   profile.maps[2].J = 'Mute'
   const {changedBlocks, errors} = encodeProfileToHardwareBlocks(profile, snapshot)
@@ -27,9 +28,9 @@ test('the FN2 layer starts empty, needs a key that opens it, and is written on i
 
 test('profiles from before the FN2 layer still load', () => {
   const old = createProfile(0, ['W', 'A'])
-  old.maps = [{A: 'B'}, {F1: 'Mute'}]
+  old.maps = [{A: 'B', S: 'FN2'}, {F1: 'Mute'}]
   assert.ok(isValidProfile(old))
-  assert.deepEqual(withAllLayers(old).maps, [{A: 'B'}, {F1: 'Mute'}, {}])
+  assert.deepEqual(withAllLayers(old).maps, [{A: 'B', S: 'FN2 (hold)'}, {F1: 'Mute'}, {}])
   assert.equal(isValidProfile({...old, maps: [{}]}), false)
   assert.equal(isValidProfile({...old, maps: [{}, {}, {FN: 'A'}]}), false)
 })

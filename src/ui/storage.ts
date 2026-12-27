@@ -55,9 +55,12 @@ export function isValidProfile(data: unknown): data is Profile {
     new Set(macros.map(macro => macro.name)).size === macros.length && bytes(macros as Macro[]) <= 4096
 }
 
-/** Profiles from before the FN2 layer have two keymaps. */
-export const withAllLayers = (profile: Profile): Profile =>
-  ({...profile, maps: LAYERS.map((_, layer) => profile.maps[layer] ?? {})})
+/** Profiles from before the FN2 layer have two keymaps and call its key action just FN2. */
+export const withAllLayers = (profile: Profile): Profile => ({
+  ...profile,
+  maps: LAYERS.map((_, layer) => Object.fromEntries(Object.entries(profile.maps[layer] ?? {})
+    .map(([key, label]) => [key, label === 'FN2' ? 'FN2 (hold)' : label]))),
+})
 
 export function isValidRestorePoint(data: unknown): data is RestorePoint {
   return isPlainObject(data) && typeof data.label === 'string' && !!data.label && data.label.length <= 120 &&
