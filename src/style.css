@@ -2949,7 +2949,7 @@ dialog .link {
     display: none;
   }
   nav:has(#layerBox:not([hidden])) ~ main .title {
-    padding-left: 104px;
+    padding-left: 146px;
   }
 
   main {
@@ -3255,6 +3255,12 @@ dialog .link {
   .footer-badge {
     height: 21px;
     font-size: 11px;
+  }
+}
+/* Three layers leave no room for the preview controls in the narrowest windows. */
+@media (max-width: 415px) {
+  nav:has(#layerBox:not([hidden])) ~ main .preview-controls {
+    display: none;
   }
 }
 @media (aspect-ratio < 0.95) and (max-height: 860px) and (max-width: 540px),
