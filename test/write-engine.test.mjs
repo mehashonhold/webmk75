@@ -31,6 +31,7 @@ function changes(backup) {
     macroBuffer: macroImage(130, 'New'), // Three pages
     gameLeds: blocks.gameLeds.with(14, 255),
     fn1Matrix: encodeKeyMatrix(blocks.fn1Matrix, [{slot: 9, action: hidAction(5)}], {layer: 1}),
+    fn2Matrix: encodeKeyMatrix(blocks.fn2Matrix, [{slot: 9, action: hidAction(7)}], {layer: 2}),
     baseMatrix: encodeKeyMatrix(blocks.baseMatrix, [{slot: 9, action: hidAction(6)}], {layer: 0}),
     palette: encodeRgbTable(rows, blocks.palette),
     lighting: blocks.lighting.with(0x5a, 2),
@@ -78,7 +79,7 @@ test('a refused transaction sends nothing', async () => {
 // The radio pauses are real, so the tests wait side by side.
 describe('write transactions', {concurrency: true}, () => {
 for (const transport of TRANSPORTS) {
-  test(`${transport}: all six blocks are written in order, verified and stored`, async () => {
+  test(`${transport}: all blocks are written in order, verified and stored`, async () => {
     const {keyboard, adapter, backup} = await setup(transport)
     const next = changes(backup)
     const states = []
@@ -116,7 +117,7 @@ for (const transport of TRANSPORTS) {
     assert.match(report.error, /1 wrong byte/)
     assert.equal(report.state, 'rolled-back')
     assert.deepEqual([report.rolledBack, report.restoredVerified], [true, true])
-    assert.deepEqual(report.restoredBlocks, ['gameLeds', 'fn1Matrix', 'baseMatrix', 'palette', 'lighting'])
+    assert.deepEqual(report.restoredBlocks, ['gameLeds', 'fn2Matrix', 'fn1Matrix', 'baseMatrix', 'palette', 'lighting'])
     assert.deepEqual(keyboard.memory, before)
   })
 

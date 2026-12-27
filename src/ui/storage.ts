@@ -1,4 +1,4 @@
-import {KEY_NAMES, KEY_SLOTS, hidFromName} from '../key-actions.ts'
+import {KEY_NAMES, KEY_SLOTS, LAYERS, hidFromName} from '../key-actions.ts'
 import {isPlainObject} from '../shared.ts'
 import {createTableStore, type Backend, type StoreOptions} from '../table-store.ts'
 import {bytes, lockKeys, type Macro, type Profile} from './mk75-data.ts'
@@ -49,18 +49,26 @@ export function isValidProfile(data: unknown): data is Profile {
   return isInt(light.mode, 19) && isInt(light.bright, 4) && isInt(light.speed, 4) && isColor(light.color) &&
     typeof light.colorful === 'boolean' && isInt(data.side, 4) && isInt(data.debounce, 4) && isInt(data.sleep, 10) &&
     isKeyMap(data.paint, isColor) &&
-    Array.isArray(maps) && maps.length === 2 && maps.every((map, layer) => isKeyMap(map, (label, key) =>
-      typeof label === 'string' && label.length <= 60 && key !== 'FN' && !(layer && lockKeys.includes(key)))) &&
+    Array.isArray(maps) && (maps.length === 2 || maps.length === LAYERS.length) && maps.every((map, layer) => isKeyMap(map, (label, key) =>
+      typeof label === 'string' && label.length <= 60 && key !== 'FN' && !(layer === 1 && lockKeys.includes(key)))) &&
     Array.isArray(macros) && isInt(macros.length, 100, 1) && macros.every(isMacro) &&
     new Set(macros.map(macro => macro.name)).size === macros.length && bytes(macros as Macro[]) <= 4096
 }
+
+/** Profiles from before the FN2 layer have two keymaps and call its key action just FN2. */
+export const withAllLayers = (profile: Profile): Profile => ({
+  ...profile,
+  maps: LAYERS.map((_, layer) => Object.fromEntries(Object.entries(profile.maps[layer] ?? {})
+    .map(([key, label]) => [key, label === 'FN2' ? 'FN2 (hold)' : label]))),
+})
 
 export function isValidRestorePoint(data: unknown): data is RestorePoint {
   return isPlainObject(data) && typeof data.label === 'string' && !!data.label && data.label.length <= 120 &&
     isValidProfile(data.data)
 }
 
-const cleanPoints = (raw: unknown) => Array.isArray(raw) ? raw.filter(isValidRestorePoint).slice(0, MAX_RESTORE_POINTS) : []
+const cleanPoints = (raw: unknown) => Array.isArray(raw) ? raw.filter(isValidRestorePoint).slice(0, MAX_RESTORE_POINTS)
+  .map(({label, data}) => ({label, data: withAllLayers(data)})) : []
 
 export function createProfileStore(options: StoreOptions = {}): ProfileStore {
   const store = createTableStore(PROFILE_STORE_DB, PROFILE_STORE_VERSION,
@@ -73,7 +81,7 @@ export function createProfileStore(options: StoreOptions = {}): ProfileStore {
       const state: StoredState = {profiles: [], activeIndex: 0, restorePoints: []}
       for (const [key, value] of await store.rows(PROFILES_OBJECT_STORE)) {
         if (key === META_KEY && isPlainObject(value) && isInt(value.activeIndex, 99)) state.activeIndex = Number(value.activeIndex)
-        else if (isInt(key, 99) && isValidProfile(value)) state.profiles[Number(key)] = value
+        else if (isInt(key, 99) && isValidProfile(value)) state.profiles[Number(key)] = withAllLayers(value)
       }
       for (const [key, value] of await store.rows(RESTORE_POINTS_OBJECT_STORE)) {
         if (isInt(key, 99)) state.restorePoints[Number(key)] = cleanPoints(value)

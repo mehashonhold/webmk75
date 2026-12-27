@@ -2,7 +2,7 @@ import {TRANSPORTS, macroImageLength, type Target, type Transport} from '../prot
 import {delay, errorText} from '../shared.ts'
 
 // Also the write order. Matrices precede macros, so a failed macro write is never referenced after rollback.
-export const BLOCK_KEYS = ['lighting', 'palette', 'baseMatrix', 'fn1Matrix', 'gameLeds', 'macroBuffer'] as const
+export const BLOCK_KEYS = ['lighting', 'palette', 'baseMatrix', 'fn1Matrix', 'fn2Matrix', 'gameLeds', 'macroBuffer'] as const
 export type BlockKey = (typeof BLOCK_KEYS)[number]
 export type HardwareBlocks = Partial<Record<BlockKey, Uint8Array>>
 
@@ -11,6 +11,7 @@ export const BLOCK_LABELS: Record<BlockKey, string> = {
   palette: 'Color palette',
   baseMatrix: 'Base keymap',
   fn1Matrix: 'FN1 keymap',
+  fn2Matrix: 'FN2 keymap',
   gameLeds: 'Per-key RGB',
   macroBuffer: 'Macros',
 }

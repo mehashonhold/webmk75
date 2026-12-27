@@ -76,7 +76,7 @@ export function createVirtualKeyboard(transport = 'wired') {
     power: [Uint8Array.of(74, 0x10)],
     lighting: [factoryLighting()],
     palette: [factoryPalette()],
-    matrix: [factoryMatrix(0), factoryMatrix(1)],
+    matrix: [factoryMatrix(0), factoryMatrix(1), block(MATRIX)], // FN2 is empty from the factory
     gameLeds: [new Uint8Array(GAME_BYTES)],
     macros: [new Uint8Array(4096)],
   }
@@ -201,7 +201,7 @@ export function createVirtualKeyboard(transport = 'wired') {
     /** What a full sync should return. */
     blocks: () => structuredClone({
       lighting: memory.lighting[0], palette: memory.palette[0],
-      baseMatrix: memory.matrix[0], fn1Matrix: memory.matrix[1], gameLeds: memory.gameLeds[0],
+      baseMatrix: memory.matrix[0], fn1Matrix: memory.matrix[1], fn2Matrix: memory.matrix[2], gameLeds: memory.gameLeds[0],
     }),
   }
   return keyboard

@@ -319,10 +319,14 @@ export async function readFullRadioSnapshot(
     onProgress?.('lighting')
     const power = await readRadioPower(device, tag, query)
     onProgress?.('power')
+    await delay(extendedDelayMs, signal)
+    const fn2Matrix = await readOptional(device, 'fn2Matrix', warnings,
+      () => readRadioBlock(device, 0x41, 2, MATRIX.size, tag, largeQuery), signal, extendedDelayMs)
     const snapshot = {
       transport,
       modelTag: tag,
       capturedAt: Date.now(),
+      fn2Matrix,
       lighting,
       power,
       baseMatrix: await block('baseMatrix', 0x41, 0, MATRIX.size),

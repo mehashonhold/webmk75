@@ -6,15 +6,15 @@ import {
   type KeyAction, type LightingPatch, type Macro as ProtocolMacro, type MacroEvent, type MatrixEdit, type Rgb,
 } from '../protocol/index.ts'
 import {
-  KEY_SLOTS, MACRO_PREFIX, SLOT_KEYS, defaultBytes, formatAction, hidFromName, hidName, parseAction,
+  KEY_SLOTS, LAYERS, MACRO_PREFIX, SLOT_KEYS, defaultBytes, formatAction, hidFromName, hidName, parseAction,
 } from '../key-actions.ts'
 import {equalBytes, errorText, hexByte} from '../shared.ts'
 import {OFF, SELF_DEFINE, SLEEP_STEPS, effects, type Macro, type Profile} from '../ui/mk75-data.ts'
 import {type BlockKey, type HardwareBlocks, type RawHardwareSnapshot} from './blocks.ts'
 
 type Lighting = ReturnType<typeof decodeLightingBlock>
-type MatrixKey = 'baseMatrix' | 'fn1Matrix'
-const MATRIX_KEYS: readonly MatrixKey[] = ['baseMatrix', 'fn1Matrix']
+type MatrixKey = 'baseMatrix' | 'fn1Matrix' | 'fn2Matrix'
+const MATRIX_KEYS: readonly MatrixKey[] = ['baseMatrix', 'fn1Matrix', 'fn2Matrix']
 
 const SLEEP_OFF = SLEEP_STEPS.length - 1
 // A time the editor does not list shows as the closest shorter one.
@@ -93,7 +93,7 @@ function keyLabels(block: Uint8Array, layer: number, macroNames: string[], warn:
     const label = formatAction(action, macroNames)
     if (key && label) labels[key] = label
     else {
-      warn(`${layer ? 'FN1' : 'Base'} ${key ? `key ${key}` : `slot ${slot}`} holds an unknown action ` +
+      warn(`${LAYERS[layer]} ${key ? `key ${key}` : `slot ${slot}`} holds an unknown action ` +
         `[${Array.from(bytes, hexByte).join(' ')}]. It is kept as it is.`)
     }
   }
@@ -195,9 +195,9 @@ function encodePaint(draft: Profile, baseline: Uint8Array) {
   return encodeGameLeds(leds)
 }
 
-function encodeMatrix(draft: Profile, layer: 0 | 1, baseline: Uint8Array, macroNames: string[], macrosKnown: boolean) {
+function encodeMatrix(draft: Profile, layer: 0 | 1 | 2, baseline: Uint8Array, macroNames: string[], macrosKnown: boolean) {
   const before = keyLabels(baseline, layer, macroNames)
-  const after = draft.maps[layer]
+  const after = draft.maps[layer] ?? {}
   const edits: MatrixEdit[] = []
   for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
     const label = after[key]
@@ -206,7 +206,7 @@ function encodeMatrix(draft: Profile, layer: 0 | 1, baseline: Uint8Array, macroN
     if (label === before[key] && !isMacro) continue
     const slot = KEY_SLOTS.get(key)
     if (slot === undefined) throw Error(`Unknown key "${key}"`)
-    if (isProtectedSlot(layer, slot)) throw Error(`${key} is protected on the ${layer ? 'FN1' : 'Base'} layer. Restore it in Keymap.`)
+    if (isProtectedSlot(layer, slot)) throw Error(`${key} is protected on the ${LAYERS[layer]} layer. Restore it in Keymap.`)
     let bytes: Uint8Array = Uint8Array.from(defaultBytes(layer, slot))
     if (isMacro) {
       if (!macrosKnown) throw Error('Macros on the keyboard could not be read, so none can be assigned. Sync again.')
@@ -262,8 +262,8 @@ function encodeMacros(draft: Profile, snapshot: RawHardwareSnapshot) {
   if (!macroBuffer) return image
   const before = readMacros(macroBuffer)
   if (before.length && equalBytes(image, encodeMacroBuffer(before))) return macroBuffer
-  if (!snapshot.baseMatrix || !snapshot.fn1Matrix) {
-    throw Error('Both keymaps must be synced before macros can change, because keys refer to macros by position')
+  if (!MATRIX_KEYS.every(key => snapshot[key])) {
+    throw Error('All keymaps must be synced before macros can change, because keys refer to macros by position')
   }
   return image
 }
@@ -297,6 +297,7 @@ export function encodeProfileToHardwareBlocks(draft: Profile, snapshot: RawHardw
   const macrosKnown = !!snapshot.macroBuffer || !!snapshot.macrosBlank
   attempt('baseMatrix', block => encodeMatrix(draft, 0, block, macroNames, macrosKnown))
   attempt('fn1Matrix', block => encodeMatrix(draft, 1, block, macroNames, macrosKnown))
+  attempt('fn2Matrix', block => encodeMatrix(draft, 2, block, macroNames, macrosKnown))
   attempt('gameLeds', block => encodePaint(draft, block))
   return {changedBlocks, errors}
 }

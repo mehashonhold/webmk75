@@ -186,7 +186,7 @@ test('editor previews changes, guards recovery keys, simulates macros and keeps 
   click('#knob')
   click('[data-tab=keys]')
   assert.ok(q('#dock #inspect'))
-  click('#layers button:last-child')
+  click('#layers button:nth-child(2)')
   click('[data-key=Escape]')
   assert.ok(q('#actions button').disabled)
   click('[data-key=W]')

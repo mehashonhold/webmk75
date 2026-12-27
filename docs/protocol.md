@@ -25,7 +25,7 @@ The same number means different things per transport (radio `05` reads identity,
 | Online | 1 | `07` / none, 2.4 GHz only | none | 0 |
 | Identity | 6 | `05` / none | `82` / none | 0, USB 1 |
 | Lighting | 128 | `44` / `04` | `84` / `04` | 0 |
-| Key matrix | 512 | `41` / `01` | `83` / `03` | layer (0 Base, 1 FN1) |
+| Key matrix | 512 | `41` / `01` | `83` / `03` | layer (0 Base, 1 FN1, 2 FN2, 3 Tap) |
 | Palette | 512 | `49` / `09` | `8A` / `0A` | 0 |
 | Per-key LEDs | 378 | `42` / `02` | `86` / `06` | 0 |
 | Macros | ≤4096 | `43` / `03` | `85` / `05` | 0, radio: 512 B page |
@@ -108,6 +108,8 @@ Preserve every other byte. The `Fn+\` cycle visits modes 01–05, 07–0D, 0F–
 | `07 00 00 op` | 01 Win lock, 04 factory reset, 05–07 Bluetooth 1–3, 08 2.4 GHz, 0A game mode, 0E Windows, 0F Mac, 11 battery, 13 backlight, 14 wheel, 16 Android |
 | `08 what direction zone` | what: 0 effect, 2 color, 3 brightness, 4 speed. Direction: 0 cycle, 1 up, 2 down. Zone: 0 keys, 1 side |
 | `0D layer−1 00 00` | FN layer |
+
+**Extra layers:** FN2 and Tap answer in full and are empty from the factory [HW, 2.4 GHz, 2026-12-27]. FN2 keeps what is written to it. That `0D 01` opens it while held is static analysis, not seen yet. What triggers the Tap layer and its time (lighting `16`) is unknown, so the editor leaves both alone.
 
 **Protected:** Base Fn (slot 59), FN1 Esc (0), FN1 `` ` `` 1 2 3 (1, 7, 13, 19). Losing them could lock the user out of reset or the radio modes. Wheel rotation has no slot.
 

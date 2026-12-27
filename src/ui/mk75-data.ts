@@ -37,7 +37,7 @@ export function profile(i: number, game: string[]): Profile {
     light,
     side: 1,
     paint: Object.fromEntries(game.map((k) => [k, '#368cff'])),
-    maps: [{}, {}],
+    maps: [{}, {}, {}],
     debounce: 1,
     sleep: 3,
     macros: [

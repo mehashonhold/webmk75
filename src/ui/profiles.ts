@@ -4,7 +4,7 @@ import {$, all, btn, closeModal, flash, openModal, options, selectOne} from './d
 import {game} from './keyboard-renderer.ts'
 import {effects, profile, type Profile} from './mk75-data.ts'
 import {countChanges, diffProfiles, mergeEdits} from './profile-diff.ts'
-import {MAX_RESTORE_POINTS, createHistory, createProfileStore, isValidProfile, type RestorePoint} from './storage.ts'
+import {MAX_RESTORE_POINTS, createHistory, createProfileStore, isValidProfile, withAllLayers, type RestorePoint} from './storage.ts'
 
 const MAX_IMPORT_BYTES = 256 * 1024
 const SLOTS = [0, 1, 2]
@@ -208,7 +208,7 @@ export function setupProfiles(hooks: {refresh: () => void; stop: () => void; onC
     try {
       const data: unknown = file.size <= MAX_IMPORT_BYTES && JSON.parse(await file.text())
       if (!isValidProfile(data)) throw Error()
-      load(data, 'Imported.')
+      load(withAllLayers(data), 'Imported.')
     } catch {
       $('notice').textContent = 'Not a valid WebMK75 profile. Choose an exported JSON file under 256 KB.'
     }

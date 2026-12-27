@@ -126,6 +126,7 @@ export async function readFullWiredSnapshot(
       power,
       baseMatrix: await block('baseMatrix', 0x83, 0, MATRIX.size),
       fn1Matrix: await block('fn1Matrix', 0x83, 1, MATRIX.size),
+      fn2Matrix: await block('fn2Matrix', 0x83, 2, MATRIX.size),
       palette: await block('palette', 0x8a, 0, RGB_TABLE.size),
       gameLeds: await block('gameLeds', 0x86, 0, GAME_BYTES),
       ...await optional('macroBuffer', async () => macroFields(await readWiredMacros(device, tag, options))),

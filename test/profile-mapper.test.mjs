@@ -77,7 +77,7 @@ function makePaletteBlock(slotOverrides = {}) {
 
 function makeMatrixBlock(layer, edits = []) {
   const block = new Uint8Array(MATRIX.size)
-  const defaults = layer === 0 ? BASE_KEYS : FN1_DEFAULTS
+  const defaults = [BASE_KEYS, FN1_DEFAULTS, []][layer]
   for (const entry of defaults) {
     block.set(entry.bytes, entry.slot * 4)
   }
@@ -132,6 +132,7 @@ function makeFullSnapshot(overrides = {}) {
       {slot: 12, bytes: encodeKeyAction({type: 'consumer', usage: 0x00e2})}, // F1 -> Mute
       {slot: 15, bytes: encodeKeyAction({type: 'mouse', buttonOrAxis: 1, repeatCount: 1, intervalMs: 0})}, // S -> Left click
     ]),
+    fn2Matrix: makeMatrixBlock(2),
     gameLeds: makeGameLedsBlock({
       0: [0xff, 0x33, 0x44], // Escape
       14: [0x19, 0xe2, 0xd2], // W
