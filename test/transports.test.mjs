@@ -201,7 +201,7 @@ test('2.4 GHz does not repeat a query while chunks still arrive, and lets a repe
 
   let ended = 0
   keyboard.onReply = (frames, {count}) => {
-    void slowly(count === 2 ? frames.slice(1) : frames, 5).then(() => { ended = performance.now() }) // The first chunk is lost once
+    void slowly(count === 1 ? frames.slice(1) : frames, 5).then(() => { ended = performance.now() }) // The first chunk is lost once
     return []
   }
   assert.deepEqual(await readRadioBlock(keyboard.device, 0x44, 0, 128, MODEL_TAG), keyboard.memory.lighting[0])
