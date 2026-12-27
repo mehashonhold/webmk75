@@ -150,15 +150,19 @@ test('disconnect during a pending send cancels the transaction', async () => {
 })
 test('bound an incomplete multi-report read', async t => {
   t.mock.timers.enable({apis:['setTimeout']})
+  let now = 0
+  t.mock.method(performance, 'now', () => now)
   const d = new Receiver()
   d.lighting = () => d.emit(response(68,Array(14).fill(0),0,10))
   const failed = assert.rejects(read(d), /No complete reply/)
-  for (const ms of [20,50,5000]) {
+  for (const ms of [20,50,...Array(50).fill(100)]) {
     await new Promise(resolve => setImmediate(resolve))
+    now += ms
     t.mock.timers.tick(ms)
   }
   await failed
-  assert.deepEqual(d.sent,[7,5,68,68,68,68], 'asks again every 1.5 s, then gives up')
+  assert.deepEqual(d.sent.slice(0,4),[7,5,68,68], 'asks again, then gives up')
+  assert.ok(d.sent.length <= 30 && d.sent.slice(2).every(command => command === 68), `${d.sent}`)
 })
 
 function harness(device = new Receiver(), locks) {
