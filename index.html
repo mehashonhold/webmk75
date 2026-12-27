@@ -49,6 +49,7 @@
         <button class="tab on" data-icon="sun" data-tab="lighting">Lighting</button>
         <button class="tab" data-icon="keyboard" data-tab="keys">Keymap</button>
         <button class="tab" data-icon="grid" data-tab="paint">Per-Key RGB</button>
+        <button class="tab" data-icon="radio" data-tab="live">Live</button>
         <button class="tab" data-icon="macro" data-tab="macros">Macros</button>
         <button class="tab" data-icon="gauge" data-tab="performance">Performance</button>
       </div>
@@ -248,6 +249,51 @@
                 <p class="sub">Your colors show while the effect is Self-define. Painting switches to it.</p>
                 <button id="showCustom">View in Lighting</button>
               </div>
+            </div>
+          </div>
+        </section>
+        <section id="live" hidden>
+          <div class="row spread live-head">
+            <h2>Live effects</h2>
+            <output id="liveState" class="sub" data-state="off"></output>
+            <button id="livePower" class="primary push">Start</button>
+          </div>
+          <div class="lighting-layout">
+            <div id="liveEffects" role="group" aria-label="Live effect"></div>
+            <div class="live-controls">
+              <div class="adjustments">
+                <div class="sliders">
+                  <div class="control">
+                    <label class="row" for="liveBright" data-icon="sun">Brightness</label
+                    ><input id="liveBright" type="range" min="1" max="4" step="1" /><output
+                      id="liveBrightOut"
+                    ></output>
+                  </div>
+                  <div class="control">
+                    <label class="row" for="liveSpeed" data-icon="gauge">Speed</label
+                    ><input id="liveSpeed" type="range" min="0" max="4" step="1" /><output
+                      id="liveSpeedOut"
+                    ></output>
+                  </div>
+                </div>
+                <div class="colorGroup">
+                  <div class="row color-head">
+                    <h3>Live color</h3>
+                    <div class="segment push" role="group" aria-label="Live color mode">
+                      <button id="liveSolid" type="button">Solid</button
+                      ><button id="liveColorful" type="button">Colorful</button>
+                    </div>
+                  </div>
+                  <fieldset id="liveColors" aria-label="Live color"></fieldset>
+                </div>
+              </div>
+              <div class="row spread strip" id="liveSound" hidden>
+                <h3>Sound from</h3>
+                <div class="segment" id="liveSource" role="group" aria-label="Sound source">
+                  <button>This computer</button><button>Microphone</button>
+                </div>
+              </div>
+              <p id="liveHint" class="sub"></p>
             </div>
           </div>
         </section>

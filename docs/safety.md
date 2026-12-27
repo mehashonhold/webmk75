@@ -19,7 +19,7 @@ Merged from the write runbook and the 2026-12-22 security audit.
 | Radio `06`, USB `11` | Factory reset, no confirmation |
 | Radio `0A` | Profile write. Its ACK looks like a status message |
 | DFU or firmware | Out of scope, no known command |
-| Radio `88`, USB `08` (streaming) | Unknown if temporary. Blocked until proven |
+| Live colors (`88` over Bluetooth, USB `08`) | Allowed over 2.4 GHz only, where nothing is stored. Not proven on these two |
 
 Mode 21 without the Self-define flag is refused. An empty macro image has unknown erase behavior, so it is never written.
 
@@ -47,6 +47,6 @@ The app rolls back by itself while connected. After an unplug it shows **The key
 | Imported files and stored records are untrusted | Validated before use |
 | Tabs interleaving | Exclusive lock around each operation |
 | Timeouts leave I/O pending | Partly. Late replies are skipped or refused, open and close have no deadline |
-| Streaming can flood the receiver | Not built. Needs a rate limit |
+| Streaming can flood the receiver | One frame per 10 ms and at most 30 pictures a second, sent by a single loop that every other operation stops first |
 
 Open on hardware: losing the 2.4 GHz or Bluetooth link during a write. Unplugging USB-C during a write is proven, see [status](status.md).

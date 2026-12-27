@@ -7,7 +7,7 @@ export function setupDock() {
   const dock = $('dock')
   const groups = new Map<string, HTMLElement>()
   for (const group of document.querySelectorAll<HTMLElement>(
-    '.lighting-controls, .keys-meta, .paint-tools, .macros-config, .perf-tester',
+    '.lighting-controls, .live-controls, .keys-meta, .paint-tools, .macros-config, .perf-tester',
   )) {
     groups.set(group.closest('section')!.id, group)
   }

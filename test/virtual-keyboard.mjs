@@ -103,6 +103,13 @@ export function createVirtualKeyboard(transport = 'wired') {
   function sendRadio(frame) {
     const [, command, count, index, header] = frame
     const selector = header >> 4
+    if (command === 0x88) { // Live colors: shown, never stored or acknowledged
+      const chunks = index ? partial.get('live') ?? [] : []
+      chunks[index] = frame.slice(5, 5 + (header & 15))
+      partial.set('live', chunks)
+      if (index === count - 1) keyboard.live.push({selector, bytes: chunks.flatMap((c) => [...c])})
+      return
+    }
     const read = READS.radio[command]
     if (read && !(header & 15)) {
       log.push({read, selector})
@@ -181,6 +188,7 @@ export function createVirtualKeyboard(transport = 'wired') {
   }
   const keyboard = {
     device, memory, log, listeners, emit, transport,
+    live: [], // Every live picture received
     onReply: undefined,
     onWrite: undefined,
     get reads() {

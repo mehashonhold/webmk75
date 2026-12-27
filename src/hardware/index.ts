@@ -10,6 +10,7 @@ import {type WriteAck, type WriteAdapter} from './write-engine.ts'
 
 export * from './backup-vault.ts'
 export * from './blocks.ts'
+export * from './live-stream.ts'
 export * from './preset-analyzer.ts'
 export * from './profile-mapper.ts'
 export * from './write-engine.ts'

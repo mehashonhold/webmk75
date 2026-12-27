@@ -8,7 +8,7 @@ const saved = new Map()
 let dom
 let app
 let nextFrame
-let now = 0
+let now = 1e6 // Well past the start of the page, so a slow computer cannot leave key pulses in the future
 let drawn = []
 const click = (selector) => document.querySelector(selector).click()
 const set = (selector, value) => {

@@ -1,5 +1,5 @@
 import {
-  GAME_BYTES, LIGHTING, MATRIX, MAX_MACRO_BYTES, MODEL_TAG,
+  BASE_KEYS, GAME_BYTES, LIGHTING, MATRIX, MAX_MACRO_BYTES, MODEL_TAG,
   PAGE_SIZE, RGB_TABLE, TRANSPORTS, type Transport,
 } from './constants.ts'
 import {validateLayerRecovery} from './keymap-codec.ts'
@@ -61,14 +61,20 @@ function hasTag(bytes?: readonly number[] | Uint8Array) {
     MODEL_TAG.every((b, i) => bytes[i] === b)
 }
 
-export function validateCommand(op: Operation, policy: Policy = {}) {
-  const {target, command, direction, selector, length, modelTag} = op
+function requireTarget(target: Target) {
   const {transport} = target
   if (typeof transport !== 'string' || !Object.hasOwn(TRANSPORTS, transport)) throw Error('Unknown transport')
   const expected = TRANSPORTS[transport]
   for (const field of ['vid', 'pid', 'usagePage', 'usage', 'reportType', 'reportId', 'reportLength'] as const) {
     if (target[field] !== expected[field]) throw Error(`Unexpected ${field} for ${transport}`)
   }
+}
+
+export function validateCommand(op: Operation, policy: Policy = {}) {
+  const {target, command, direction, selector, length, modelTag} = op
+  requireTarget(target)
+  const {transport} = target
+  const expected = TRANSPORTS[transport]
   if (direction !== 'read' && !(direction === 'write' && Object.hasOwn(policy, 'allowWrites') && policy.allowWrites === true)) {
     throw Error('Command direction not allowed')
   }
@@ -165,6 +171,39 @@ export function buildWirelessChunks(op: Operation, data: Uint8Array, policy?: Po
   const count = Math.ceil(data.length / size)
   return Array.from({length: count}, (_, i) =>
     radioFrame(op, count, i, data.subarray(i * size, (i + 1) * size)))
+}
+
+// Shows colors on the keys without storing them. Unlike a write it is never acknowledged.
+// Only connections where a real keyboard kept every stored byte are listed.
+const liveCommands: Partial<Record<Transport, number>> = {wireless: 0x88}
+const LED_SLOTS = new Set<number>(BASE_KEYS.map(key => key.slot))
+export const LIVE_FRAME_BYTES = 200
+export type LiveGroup = {readonly color: readonly [number, number, number]; readonly slots: readonly number[]}
+export const canShowLive = (transport: Transport) => liveCommands[transport] !== undefined
+
+/** One picture for the keys: groups of keys that share a color. Keys left out are dark. */
+export function buildLiveFrames(target: Target, modelTag: readonly number[] | Uint8Array, groups: readonly LiveGroup[]) {
+  requireTarget(target)
+  const command = liveCommands[target.transport]
+  if (command === undefined) throw Error('Live colors are not allowed on this transport')
+  if (!hasTag(modelTag) || modelTag.length !== MODEL_TAG.length) throw Error('MK75 model tag required')
+  const seen = new Set<number>()
+  const bytes = groups.flatMap(({color, slots}) => {
+    if (color.length !== 3 || !slots.length) throw Error('Invalid live color group')
+    color.forEach(channel => integer(channel, 0, 255, 'Color channel'))
+    for (const slot of slots) {
+      if (!LED_SLOTS.has(slot) || seen.has(slot)) throw Error('Unknown or repeated key in live colors')
+      seen.add(slot)
+    }
+    return [...color, slots.length, ...slots]
+  })
+  if (bytes.length > LIVE_FRAME_BYTES) throw Error('Too many live colors')
+  // The vendor driver marks an all-dark picture with its own selector.
+  const data = Uint8Array.from(bytes.length ? bytes : [0, 0, 0])
+  const op: Operation = {target, command, direction: 'write', selector: bytes.length ? 1 : 2, length: data.length}
+  const size = TRANSPORTS.wireless.chunkSize
+  const count = Math.ceil(data.length / size)
+  return Array.from({length: count}, (_, i) => radioFrame(op, count, i, data.subarray(i * size, (i + 1) * size)))
 }
 
 function validateWired(op: Operation, policy?: Policy) {

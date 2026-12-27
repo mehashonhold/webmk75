@@ -1,11 +1,11 @@
-import {type Transport} from './protocol/index.ts'
+import {canShowLive, type Transport} from './protocol/index.ts'
 import {
   BLOCK_LABELS, PROVEN_LIGHTING_OFFSETS, TRANSPORT_LABELS, MAX_BACKUP_JSON_BYTES,
   analyzePresetSweep, createBackupVault, deviceTransport, encodeProfileToHardwareBlocks, executeWriteTransaction,
   formatSweepReport, hydrateProfileFromSnapshot, isSupportedDevice, macroFields, parseHardwareBackup, pickBlocks,
-  readFullHardwareSnapshot, readPower, refreshBlocks, restoreBackupImage, runReversibleTrial, serializeHardwareBackup, withWriteAdapter,
+  readFullHardwareSnapshot, readPower, refreshBlocks, restoreBackupImage, runReversibleTrial, serializeHardwareBackup, streamLive, withWriteAdapter,
   type BackupImage, type BlockKey, type HardwareBackupRecord, type HardwareBlocks, type RawHardwareSnapshot, type SnapshotResult,
-  type WriteAdapter, type WriteEvent,
+  type LiveColors, type WriteAdapter, type WriteEvent,
 } from './hardware/index.ts'
 import {type MapperEntry} from './continuous-mapper.ts'
 import {bluetoothFilter, filter, wiredFilter} from './receiver.ts'
@@ -14,6 +14,7 @@ import {downloadJson, equalBytes, errorText, hexByte} from './shared.ts'
 import {applyHardwareLighting, applyHardwareProfile, getCurrentProfile} from './ui/app.ts'
 import {setBanner, type BannerAction} from './ui/banner.ts'
 import {$, all, closeModal, flash, selectOne} from './ui/dom.ts'
+import {bindLive, setLiveLink} from './ui/live.ts'
 import {bindDevice, setDeviceState} from './ui/review.ts'
 import {workbenchCards, type WorkbenchActions} from './ui/workbench-cards.ts'
 
@@ -92,6 +93,50 @@ export function createWorkbench(host: WorkbenchHost) {
   let autoTimer = 0
   let autoFirst = '' // Digest of the settings from before the first automatic Apply
   let autoLast: HardwareBackupRecord | undefined
+  let liveSource: ((now: number) => LiveColors) | undefined // Set while the user has live effects on
+  let live: {readonly stop: AbortController; readonly done: Promise<void>} | undefined
+
+  /** Shows live colors on the keys when a keyboard is ready and nothing else is using it. */
+  function startStream() {
+    if (!liveSource || live || job) return
+    if (!device || !snapshot) {
+      setLiveLink({state: 'off', text: 'Playing on this page only. Connect over 2.4 GHz to see it on the keys.'})
+      return
+    }
+    const target = device
+    const name = TRANSPORT_LABELS[snapshot.transport]
+    if (!canShowLive(snapshot.transport)) {
+      setLiveLink({state: 'off', text: `Playing on this page only. The keys can show it over 2.4 GHz, not over ${name} yet.`})
+      return
+    }
+    powerRead?.abort()
+    const stop = new AbortController()
+    setLiveLink({state: 'starting', text: 'Starting on the keys…'})
+    const work = () => streamLive(target, now => liveSource?.(now) ?? new Map(), {
+      signal: stop.signal,
+      onWait: () => setLiveLink({state: 'starting', text: 'The keyboard is asleep. Tap Shift on the MK75 to wake it.'}),
+      onStart: () => setLiveLink({state: 'on', text: `On your keys over ${name}`}),
+      onPower(power) {
+        if (device !== target || !snapshot) return
+        snapshot = {...snapshot, power}
+        powerAt = Date.now()
+        host.onChange()
+      },
+    })
+    const current = live = {stop, done: withDeviceLock(navigator.locks, work, 3000).catch(error => {
+      if (stop.signal.aborted) return
+      if (live === current) live = undefined
+      host.log(`Live colors stopped. ${errorText(error)}`)
+      setLiveLink({state: 'off', text: `Not on the keys: ${errorText(error)} Press Stop, then Start to try again.`})
+    })}
+  }
+  /** Hands the keyboard back. Resolves once its handle is closed. */
+  async function stopStream() {
+    const current = live
+    live = undefined
+    current?.stop.abort()
+    await current?.done
+  }
 
   function publishDevice() {
     setDeviceState({
@@ -115,6 +160,7 @@ export function createWorkbench(host: WorkbenchHost) {
     host.onChange()
   }
   function forget() {
+    void stopStream()
     device = snapshot = undefined
     warnings = []
     unlocked &&= torn
@@ -153,6 +199,8 @@ export function createWorkbench(host: WorkbenchHost) {
     step(current, 'Opening the keyboard…', 3)
     publish()
     try {
+      if (live) setLiveLink({state: 'starting', text: 'Paused while the keyboard is busy.'})
+      await stopStream()
       await withDeviceLock(navigator.locks, () => work(current), 3000)
     } catch (error) {
       autoPaused ||= quiet
@@ -165,6 +213,7 @@ export function createWorkbench(host: WorkbenchHost) {
       job = undefined
       if (current.gone) forget()
       publish()
+      startStream()
     }
   }
 
@@ -259,7 +308,7 @@ export function createWorkbench(host: WorkbenchHost) {
   // Runs between other operations and never delays them. A failed read keeps the last level.
   async function refreshPower() {
     const target = device
-    if (job || powerRead || !target || !snapshot || !navigator.locks || document.visibilityState === 'hidden') return
+    if (job || live || powerRead || !target || !snapshot || !navigator.locks || document.visibilityState === 'hidden') return
     if (!snapshot.power?.charging && Date.now() - activeAt > ACTIVE_MS) return
     const {signal} = powerRead = new AbortController()
     try {
@@ -535,10 +584,22 @@ export function createWorkbench(host: WorkbenchHost) {
     flash('MK75 disconnected')
     forget()
     publish()
+    startStream()
   })
   for (const type of ['focus', 'pointermove', 'keydown']) window.addEventListener(type, markActive, {passive: true})
   window.setInterval(() => void refreshPower(), POWER_POLL_MS)
+  bindLive({
+    stream(source) {
+      liveSource = source
+      if (source) startStream()
+      else {
+        void stopStream()
+        setLiveLink({state: 'off', text: ''})
+      }
+    },
+  })
   window.addEventListener('pagehide', () => {
+    live?.stop.abort()
     powerRead?.abort()
     if (!job?.writing) job?.abort.abort()
   })
@@ -556,6 +617,7 @@ export function createWorkbench(host: WorkbenchHost) {
       forget()
       setBanner()
       publish()
+      startStream()
       flash('Disconnected')
     },
     setSweep(entries: readonly MapperEntry[]) {

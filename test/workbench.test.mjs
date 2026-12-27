@@ -69,6 +69,48 @@ after(() => {
   dom.window.close()
 })
 
+test('live effects play on the keys, step aside for an Apply and store nothing', async () => {
+  const keyboard = await connect('wireless')
+  const original = structuredClone(keyboard.memory)
+  click('[data-tab=live]')
+  assert.deepEqual(keyboard.live, [], 'nothing is sent before Start')
+  click('[data-live=rotating]')
+  click('#livePower')
+  await until(() => keyboard.live.length > 2, 'the first pictures')
+  assert.match(q('#liveState').textContent, /On your keys over 2.4 GHz/)
+  assert.ok(keyboard.live.every(({selector, bytes}) => selector === 1 && bytes.length <= 200))
+  assert.deepEqual(keyboard.memory, original)
+  assert.deepEqual(keyboard.writes, [])
+
+  click('[data-tab=keys]')
+  click('[data-key=J]')
+  ;[...document.querySelectorAll('#actions button')].find((node) => node.textContent === 'Esc').click()
+  await apply()
+  await idle()
+  assert.match(banner(), /^Applied and verified: Base keymap/)
+  const during = keyboard.live.findIndex(({selector}) => selector === 2)
+  assert.ok(during > 0, 'the keys are handed back before the Apply')
+  await until(() => keyboard.live.length > during + 1, 'the effect to go on after the Apply')
+
+  click('#livePower')
+  await until(() => !keyboard.device.opened, 'the keyboard to be released')
+  assert.equal(keyboard.live.at(-1).selector, 2)
+  const sent = keyboard.live.length
+  await new Promise((resolve) => setTimeout(resolve, 80))
+  assert.equal(keyboard.live.length, sent)
+  assert.equal(q('#liveState').textContent, '')
+})
+
+test('connections without proven live colors play on the page only', async () => {
+  for (const transport of ['wired', 'bluetooth']) {
+    const keyboard = await connect(transport)
+    click('#livePower')
+    assert.match(q('#liveState').textContent, /this page only/)
+    assert.deepEqual(keyboard.live, [])
+    click('#livePower')
+  }
+})
+
 test('Connect reads the keyboard into the editor and saves a backup', async () => {
   const keyboard = await connect('wired', ({memory}) => {
     memory.lighting[0].set(factoryLighting({0x0a: 2, 0x3c: 1, 0x03: 3}))
