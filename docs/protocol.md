@@ -47,6 +47,16 @@ The same number means different things per transport (radio `05` reads identity,
 - **2.4 GHz loses single chunks [HW]** now and then (seen: 26 of 27, 36 of 37). Resend the query every 1.5 s and merge.
 - **USB replies can be short [HW]:** 8 header bytes plus the data.
 
+## Live colors (radio `88`, 2.4 GHz)
+
+Shows colors until the stream ends. Not acknowledged. Sent by the vendor driver for its dynamic and music lighting.
+
+- **Picture:** groups of `R G B count slot…`, at most 200 B, selector 1. Keys left out are meant to be dark. All dark is `00 00 00` with selector 2, also sent at the end.
+- **Pace:** 10 ms per chunk. About 8 pictures a second with many colors [HW].
+- **Not stored [HW, 2026-12-27]:** after several hundred pictures every readable block was byte-identical. A stored per-key write holds back its last acknowledgement (28.5 ms instead of about 10), while replies during streaming stay at 9 to 12 ms.
+- **Not seen yet:** what the keys look like, whether left-out keys go dark, and how the keyboard returns to its own lighting. Someone has to look at it.
+- USB `08` takes 378 B of interleaved RGB instead. Not tried, and not allowed.
+
 ## Battery
 
 Two bytes, percent then flags. The same pair follows type `05` in an unsolicited frame.

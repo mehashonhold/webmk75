@@ -6,6 +6,7 @@ import {Session, type ScanEvent, type Snapshot} from './session.ts'
 import {equalBytes, hexByte} from './shared.ts'
 import {setDetectedTransport} from './ui/app.ts'
 import {$, btn, flash, setText} from './ui/dom.ts'
+import {stopLive} from './ui/live.ts'
 import {createWorkbench} from './workbench.ts'
 
 const STEPS = [
@@ -207,6 +208,7 @@ function updateHeader(event?: ScanEvent) {
 
 function openDiagnostics() {
   if (panel.open) return
+  stopLive() // The inspector needs the keyboard to itself
   if (panel.showModal) panel.showModal()
   else panel.open = true
 }

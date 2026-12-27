@@ -16,6 +16,7 @@ import {
 import {playing, stop, stopOnInput, macroPanel, resetMacro} from './macros.ts'
 import {animate, invalidatePaint, press, redraw, release, releaseSource, resumeAnimation} from './lighting-engine.ts'
 import {setupKnob, syncKnob} from './knob.ts'
+import {liveTab, setupLive} from './live.ts'
 import {art} from './glyphs.ts'
 import {createBrandIcon} from './brand-icon.ts'
 import {disposeAudio, isSoundEnabled, playKeyDown, playKeyUp, setSoundEnabled} from './switch-audio.ts'
@@ -668,6 +669,7 @@ function openTab(id: string) {
   all('#panel section').forEach((s) => (s.hidden = s.id !== id))
   $('layerBox').hidden = id !== 'keys'
   showDock(id)
+  liveTab(id === 'live')
   $('panel').scrollTop = 0
   mark()
   redraw()
@@ -678,7 +680,7 @@ function openTab(id: string) {
     macros: macroPanel,
     performance: performancePanel,
   }
-  panels[tab]()
+  panels[tab]?.()
   syncSelect($('profile'))
 }
 all('.tab').forEach((b) => (b.onclick = () => openTab(b.dataset.tab!)))
@@ -713,6 +715,7 @@ function refresh() {
 }
 selectOne('layers', layer)
 setupKnob(lighting)
+setupLive({art, buildPalette, showColor})
 setupProfiles({
   refresh,
   stop,

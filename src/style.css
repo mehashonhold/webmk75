@@ -855,7 +855,7 @@ kbd {
   margin-inline: auto;
   width: 100%;
 }
-#lighting {
+:is(#lighting, #live) {
   height: 100%;
   min-height: 0;
   gap: clamp(8px, 1.2vh, 14px);
@@ -867,13 +867,13 @@ kbd {
   min-height: 0;
   gap: clamp(8px, 1.2vh, 14px);
 }
-.lighting-controls {
+:is(.lighting-controls, .live-controls) {
   display: flex;
   flex-direction: column;
   flex: none;
   gap: clamp(8px, 1.2vh, 16px);
 }
-#effects {
+:is(#effects, #liveEffects) {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: repeat(5, minmax(0, 1fr));
@@ -1133,7 +1133,7 @@ fieldset .row {
   outline: 2px solid var(--hi);
   outline-offset: 2px;
 }
-#colors:disabled .picker {
+:is(#colors, #liveColors):disabled .picker {
   opacity: 0.45;
 }
 fieldset:disabled .swatch {
@@ -1831,7 +1831,7 @@ dialog .link {
   max-width: 1250px;
   margin-inline: auto;
 }
-#dock .lighting-controls {
+#dock :is(.lighting-controls, .live-controls) {
   gap: clamp(14px, 3vh, 34px);
 }
 #dock .sliders,
@@ -1937,10 +1937,10 @@ dialog .link {
   #stage {
     margin-bottom: 8px;
   }
-  #lighting {
+  :is(#lighting, #live) {
     gap: 8px;
   }
-  #effects {
+  :is(#effects, #liveEffects) {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     grid-template-rows: repeat(4, minmax(0, 1fr));
   }
@@ -1974,10 +1974,10 @@ dialog .link {
   .title h1 {
     font-size: 19px;
   }
-  #lighting {
+  :is(#lighting, #live) {
     gap: 6px;
   }
-  #effects {
+  :is(#effects, #liveEffects) {
     gap: 5px;
   }
   .control {
@@ -2237,7 +2237,7 @@ dialog .link {
     font-size: 8px;
     right: 4px;
   }
-  #effects {
+  :is(#effects, #liveEffects) {
     gap: 5px;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-rows: repeat(5, minmax(0, 1fr));
@@ -2294,7 +2294,7 @@ dialog .link {
   }
 }
 @media (max-width: 355px) {
-  #effects {
+  :is(#effects, #liveEffects) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: none;
     grid-auto-rows: minmax(42px, 1fr);
@@ -2348,7 +2348,7 @@ dialog .link {
   .effect svg {
     max-height: 6.5vw;
   }
-  #lighting {
+  :is(#lighting, #live) {
     gap: clamp(14px, 1.4vh, 22px);
   }
   .adjustments,
@@ -2361,7 +2361,7 @@ dialog .link {
   #panel {
     padding-block: 12px;
   }
-  #lighting {
+  :is(#lighting, #live) {
     gap: 8px;
   }
   .adjustments,
@@ -2671,12 +2671,12 @@ dialog .link {
   }
 
   /* Lighting */
-  #lighting,
+  :is(#lighting, #live),
   .lighting-layout,
-  .lighting-controls {
+  :is(.lighting-controls, .live-controls) {
     gap: 14px;
   }
-  #effects {
+  :is(#effects, #liveEffects) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-rows: repeat(5, minmax(0, 1fr));
     gap: 8px;
@@ -2689,7 +2689,7 @@ dialog .link {
     gap: 6%;
     font-size: 14.5px;
   }
-  .lighting-controls {
+  :is(.lighting-controls, .live-controls) {
     flex: 1 0 auto;
     justify-content: space-evenly;
   }
@@ -2798,12 +2798,12 @@ dialog .link {
   }
 }
 @media (aspect-ratio < 0.7) and (min-height: 1200px) and (max-width: 699px) {
-  #effects {
+  :is(#effects, #liveEffects) {
     max-height: 155cqw;
   }
 }
 @media (aspect-ratio < 0.7) and (min-height: 1200px) and (min-width: 700px) {
-  #panel section:not(#lighting) {
+  #panel section:not(:is(#lighting, #live)) {
     zoom: 1.1;
   }
 }
@@ -3010,10 +3010,10 @@ dialog .link {
 
   /* Lighting */
   .lighting-layout,
-  .lighting-controls {
+  :is(.lighting-controls, .live-controls) {
     gap: 7px;
   }
-  #effects {
+  :is(#effects, #liveEffects) {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     grid-template-rows: repeat(4, minmax(0, 1fr));
     gap: 5px;
@@ -3277,7 +3277,7 @@ dialog .link {
   .title h1 {
     font-size: 0;
   }
-  #effects {
+  :is(#effects, #liveEffects) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-rows: repeat(5, minmax(0, 1fr));
   }
@@ -3292,11 +3292,11 @@ dialog .link {
 @media (max-width: 1079px) and (max-height: 860px) and (aspect-ratio >= 0.95),
   (0.95 <= aspect-ratio < 1.18) and (max-height: 860px) {
   /* Rows never get shorter than their text. A very small window scrolls the panel. */
-  #lighting {
+  :is(#lighting, #live) {
     height: auto;
     min-height: 100%;
   }
-  #effects {
+  :is(#effects, #liveEffects) {
     flex: 1 0 auto;
     grid-template-rows: none;
     grid-auto-rows: minmax(26px, 1fr);
@@ -3318,7 +3318,7 @@ dialog .link {
   }
 }
 @media (max-width: 460px) and (max-height: 860px) and (aspect-ratio >= 0.95) {
-  #effects {
+  :is(#effects, #liveEffects) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .effect {
@@ -3330,4 +3330,15 @@ dialog .link {
   #profile-trigger {
     width: 74px;
   }
+}
+
+.live-head h2 {
+  white-space: nowrap;
+}
+#liveState {
+  flex: 1;
+  font-family: inherit;
+}
+#liveState[data-state='on'] {
+  color: var(--ok);
 }
