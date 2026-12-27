@@ -1,6 +1,6 @@
 # Status
 
-v0.6 beta, published on 2026-12-25 on GitHub and at <https://webmk75.pages.dev>. Update this after each milestone, with evidence. The [hardware checklist](testing.md#hardware-checklist) passed on the owner's keyboard over USB-C, 2.4 GHz and Bluetooth on 2026-12-25, apart from the gaps below. Next: the battery check below 100%.
+v0.67 beta. First published on 2026-12-25 on GitHub and at <https://webmk75.pages.dev>. Update this after each milestone, with evidence. The [hardware checklist](testing.md#hardware-checklist) passed on the owner's keyboard over USB-C, 2.4 GHz and Bluetooth on 2026-12-25, apart from the gaps below. Next: look at live colors on the keys, try FN2 by hand, and repeat the new parts over USB-C and Bluetooth.
 
 ## Proven on the real keyboard
 
@@ -15,19 +15,29 @@ Tested revisions: 2.4 GHz 3001, Bluetooth 6701, USB-C 2008.
 | Apply: lighting, palette, per-key RGB, keymap, macros | all of them, 2026-12-25 | all of them, 2026-12-25. Palette and macros only as a restore of the same data | same as 2.4 GHz, 2026-12-25 |
 | Settings survive a power cycle | lighting, keymaps, per-key RGB, 2026-12-25 | untested | untested |
 | Sleep at 3 min | untested | 187.5 s, 2026-12-25 | untested |
-| Battery below 100%, live updates in the page | untested | untested | untested |
+| Battery below 100%, live updates in the page | untested | 94% to 92%, 2026-12-27 | untested |
+| Apply with the window minimized | untested | under 1.2 s, 2026-12-27 | untested |
+| Automatic Apply | untested | 2026-12-27 | untested |
+| Macros over 512 B | untested | 1486 B, 2026-12-27 | untested |
+| FN2 layer stored and restored | untested | 2026-12-27 | untested |
+| Live colors store nothing | not allowed | 2026-12-27 | not allowed |
 
 ## Known gaps
 
 - Release leftovers are listed under [Before launch](roadmap.md#before-launch).
 - The 2026-12-25 USB-C read lists 10 notes about unknown actions, all in slots the editor has no key for (base 23, 29, 41, 47, 70, 75, 76, 85, 86, FN1 75). They are kept as they are. Decide before launch whether to hide them.
-- Automatic Apply is tested on the simulated keyboard only.
+- Nobody has looked at live colors on the keys yet: whether they are right, whether unlit keys go dark, and how the keyboard returns to its own lighting. Live colors now also wait for Allow writing, which was added after the keyboard session.
+- That holding a key with `0D 01` opens FN2 is static analysis. No key was pressed.
+- Music lighting was not tried with real sound.
+- Editing macros a second time when they already use more than 512 B is tested in simulation only. So is asking again for a lost 2.4 GHz packet, because none was lost.
 - Not tried: remapping the wheel, pressing a macro key or changing the palette over 2.4 GHz and Bluetooth, unplugging the receiver or losing Bluetooth during a write.
-- A hidden or covered window makes Bluetooth very slow (Apply over 1.5 min, one failed read), because browsers slow the timers of hidden pages. Waits now also run in a worker (`src/timer.ts`), which keeps its pace in simulation. Not yet tried on the keyboard, so the app still asks to keep the window in view.
+- A hidden or covered window makes Bluetooth very slow (Apply over 1.5 min, one failed read), because browsers slow the timers of hidden pages. Waits now also run in a worker (`src/timer.ts`), which kept full speed on 2.4 GHz with the window minimized (2026-12-27). Bluetooth is not tried yet, so the app still asks to keep the window in view.
 - A restore cannot empty macro memory. If the backup had no macros, macros written later stay stored with no key using them.
 - In "Until any key is pressed" the page did not receive the Shift press that should have stopped the macro. Either the keyboard swallows it or something else stopped it.
 
 ## History
+
+**2026-12-27 · v0.67 on 2.4 GHz.** [HW] A script pressed the app's buttons against the owner's keyboard and read everything back after a reload. Apply took 0.7 s in view and under 1.2 s minimized for one block, and 4.1 s for three blocks after 20 s minimized. Automatic Apply wrote exactly the edits, including one made during a write. A macro set of 1486 B was written, verified and restored. Three findings changed the plan: macro memory is read in pages of 512 B, a new query cuts off a running reply, and the keyboard lists FN on the FN1 layer too, which had stopped the browser from saving the profile after every Connect. Live colors ran at about 8 pictures a second and left every stored byte unchanged. An FN2 key was stored and restored exactly. At the end the keyboard equalled the first backup of the day, byte for byte. No keys were pressed and nobody watched the lights.
 
 **2026-12-25 · Website.** Live on Cloudflare Pages. All 4 files are byte-identical to the local build, and the page loads in headless Edge with no errors and WebHID allowed. Connecting a keyboard on that address has not been reported yet.
 

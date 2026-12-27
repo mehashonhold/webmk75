@@ -5,13 +5,14 @@ Configure the LINGBAO MK75 keyboard from your browser. No install, no account, n
 **Open the app: <https://webmk75.pages.dev>**
 
 - Works over USB-C, the 2.4 GHz receiver and Bluetooth
-- Lighting effects, side light, per-key colors, key remapping on two layers, macros, debounce and sleep
+- Lighting effects, side light, per-key colors, key remapping on three layers, macros, debounce and sleep
 - Live battery level, which the vendor app does not show
+- Live effects and music lighting on the keys over 2.4 GHz, without changing your saved settings
 - Profiles, undo, restore points, JSON import and export
 - Apply with one click, or let edits apply by themselves
 - Read-only until you allow writing, and again after every disconnect. Each Apply makes a backup, reads every change back and restores the old settings if anything fails
 
-> **Status:** v0.6 beta. Reading, applying, cancelling and restoring settings work on a real MK75 over all three connections, tested on one keyboard. Export a backup before your first change. The battery level has only been seen at 100% so far. See [status](docs/status.md) and [roadmap](docs/roadmap.md).
+> **Status:** v0.67 beta. Reading, applying, cancelling and restoring settings work on a real MK75 over all three connections, tested on one keyboard. Export a backup before your first change. Live effects and the FN2 layer are new and have had less testing. See [status](docs/status.md) and [roadmap](docs/roadmap.md).
 
 ## Use it
 
