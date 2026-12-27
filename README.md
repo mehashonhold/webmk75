@@ -63,15 +63,12 @@ The header shows the battery level, which the LINGBAO app hides. You can keep se
 
 The app cannot write to the keyboard until you allow it. It locks writing again when the keyboard disconnects.
 
-```mermaid
-flowchart LR
-  A[Click Apply] --> B[Save a backup]
-  B --> C[Write the changed settings]
-  C --> D[Read them back]
-  D --> E{Do they match?}
-  E -->|Yes| F[Done]
-  E -->|No| G[Restore the backup]
-```
+When you click Apply, the app does this:
+
+1. It saves a backup of your current settings.
+2. It writes only the settings you changed.
+3. It reads them back and compares every byte.
+4. If anything differs, it restores the backup and checks that too.
 
 The app never sends the factory reset or firmware update commands. [Safety](docs/safety.md) lists every rule and how to recover.
 
@@ -86,9 +83,9 @@ These are results from one real MK75.
 | Apply macros | Tested | Tested | Restore only |
 | Apply edits automatically | Not yet | Tested | Not yet |
 | Save the FN2 layer | Not yet | Tested | Not yet |
-| Live effects | On the page only | Sent, but colors not checked by eye | On the page only |
+| Live effects | On the page only | Colors not checked yet | On the page only |
 
-Holding a key to open FN2 and playing real music have not been tried yet. [Status](docs/status.md) has the dates and all known gaps, and the [roadmap](docs/roadmap.md) lists what comes next.
+The app sends live effects over 2.4 GHz, but nobody has compared the colors on the keys. Holding a key to open FN2 and playing real music have not been tried yet. [Status](docs/status.md) has the dates and all known gaps, and the [roadmap](docs/roadmap.md) lists what comes next.
 
 ## Run it yourself
 
