@@ -113,7 +113,7 @@ const recovery = [
 
 /** Slots no edit may touch: the wheel, FN, the recovery chords and the OS keys on FN1. */
 export const isProtectedSlot = (layer: number, slot: number) =>
-  !physical.has(slot) || slot === 90 || !!recovery[layer]?.some(key => key.slot === slot) ||
+  !physical.has(slot) || slot === 90 || slot === 59 || !!recovery[layer]?.some(key => key.slot === slot) ||
   (layer === 1 && PROTECTED_FN1_SLOTS.includes(slot))
 
 export function validateLayerRecovery(block: Uint8Array, layer: number) {

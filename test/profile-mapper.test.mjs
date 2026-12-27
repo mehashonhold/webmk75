@@ -20,6 +20,7 @@ import {
   encodeMacroBuffer,
   encodeRgbTable,
   hidAction,
+  isProtectedSlot,
 } from '../src/protocol/index.ts'
 import {profile as createFallbackProfile} from '../src/ui/mk75-data.ts'
 import {
@@ -622,6 +623,7 @@ test('the FN key on the FN1 layer, as real keyboards store it, leaves a profile 
   fn1Matrix.set([0x0d, 0, 0, 0], 59 * 4)
   const {profile} = hydrateProfileFromSnapshot({...snapshot, fn1Matrix}, createFallbackProfile(0, defaultGame))
   assert.equal(profile.maps[1].FN, undefined)
+  assert.ok(isProtectedSlot(0, 59) && isProtectedSlot(1, 59), 'and the editor does not offer to change it')
   assert.ok(isValidProfile(profile))
   assert.deepEqual(encodeProfileToHardwareBlocks(profile, {...snapshot, fn1Matrix}).changedBlocks, {})
 })
