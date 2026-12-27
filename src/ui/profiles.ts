@@ -16,7 +16,7 @@ const store = createProfileStore()
 
 /** The draft being edited. */
 export let p = structuredClone(profiles[0])
-let last = structuredClone(p) // The draft as of the last recorded change
+let last = structuredClone(p) // The draft as of the last recorded change. Replaced, never edited, so it can be shared
 let group: string | undefined // The gesture the last recorded change belongs to
 let pi = 0
 let manual = false
@@ -35,14 +35,19 @@ let queue = Promise.resolve()
 function persist(task: () => Promise<void>) {
   queue = queue.then(task).catch(() => {})
 }
+let saving = false
+/** Saves right away, or once the running save is done. Edits made meanwhile share that next save. */
 function persistProfiles() {
-  const copy = structuredClone(profiles)
-  const index = pi
-  persist(() => store.saveProfiles(copy, index))
+  if (saving) return
+  saving = true
+  persist(() => {
+    saving = false
+    return store.saveProfiles(profiles, pi)
+  })
 }
 
-function commit() {
-  profiles[pi] = structuredClone(p)
+function commit(draft = structuredClone(p)) {
+  profiles[pi] = draft
   dirty = false
   btn('save').disabled = true
   persistProfiles()
@@ -51,7 +56,7 @@ function keep() {
   if (manual) {
     dirty = true
     btn('save').disabled = false
-  } else commit()
+  } else commit(last)
   onChange()
 }
 
