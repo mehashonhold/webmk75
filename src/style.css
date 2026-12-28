@@ -1898,6 +1898,20 @@ dialog .link {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Six centered tabs must stay clear of the battery level and Apply. */
+@media (max-width: 1400px) {
+  .nav-tabs {
+    gap: 4px;
+  }
+  .tab {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 1320px) {
+  nav .tab .icon {
+    display: none;
+  }
+}
 @media (max-width: 1180px), (max-width: 1300px) and (aspect-ratio < 0.95) {
   header > .divider:first-of-type,
   .description {
@@ -1920,6 +1934,11 @@ dialog .link {
   }
   #theme {
     min-width: 0;
+  }
+}
+@media (max-width: 1079px) {
+  #layerBox > .sub {
+    display: none;
   }
 }
 @media (max-width: 1079px), (aspect-ratio < 1.18) {
@@ -2024,8 +2043,7 @@ dialog .link {
   }
   .profile label,
   header > .divider,
-  #layerBox > .sub,
-  #reviewBtn:enabled #reviewLabel {
+  #reviewBtn #reviewLabel {
     display: none;
   }
   #theme {
@@ -2845,8 +2863,35 @@ dialog .link {
   .nav-tabs {
     gap: 2px;
   }
-  #reviewBtn .icon {
+}
+@media (max-width: 1000px) {
+  nav:has(#layerBox:not([hidden])) .battery-meter {
     display: none;
+  }
+}
+@media (min-width: 661px) and (max-width: 840px) {
+  nav .tab {
+    font-size: 12px;
+  }
+  #layers button {
+    padding: 0 6px;
+  }
+  #reviewBtn:enabled .icon {
+    display: none;
+  }
+}
+@media (min-width: 661px) and (max-width: 740px) {
+  nav,
+  .nav-actions {
+    gap: 4px;
+  }
+  .battery-pill,
+  #reviewBtn {
+    padding: 0 5px;
+  }
+  nav .tab,
+  #layers button {
+    padding: 0 4px;
   }
 }
 
@@ -2942,7 +2987,7 @@ dialog .link {
   #reviewBtn .icon {
     display: none;
   }
-  #reviewBtn:enabled #reviewLabel {
+  #reviewBtn #reviewLabel {
     display: inline;
   }
   nav:has(#layerBox:not([hidden])) ~ main .title h1 {
