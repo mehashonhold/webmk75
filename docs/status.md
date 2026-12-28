@@ -37,6 +37,8 @@ Tested revisions: 2.4 GHz 3001, Bluetooth 6701, USB-C 2008.
 
 ## History
 
+**2026-12-28 · Tab bar.** The sixth tab and the FN2 button of v0.67 had made the bar too full between 661 and 1440 px: Performance slid under the battery level, and Layer under Lighting on the Keymap tab. Measured with the simulated keyboard connected, a full battery and 199 changes, at 56 widths from 360 to 2560 px and four heights: nothing overlaps or is cut off. Earlier checks ran without a battery reading, which is why they missed it. Simulation only.
+
 **2026-12-27 · v0.67 on 2.4 GHz.** [HW] A script pressed the app's buttons against the owner's keyboard and read everything back after a reload. Apply took 0.7 s in view and under 1.2 s minimized for one block, and 4.1 s for three blocks after 20 s minimized. Automatic Apply wrote exactly the edits, including one made during a write. A macro set of 1486 B was written, verified and restored. Three findings changed the plan: macro memory is read in pages of 512 B, a new query cuts off a running reply, and the keyboard lists FN on the FN1 layer too, which had stopped the browser from saving the profile after every Connect. Live colors ran at about 8 pictures a second and left every stored byte unchanged. An FN2 key was stored and restored exactly. At the end the keyboard equalled the first backup of the day, byte for byte. No keys were pressed and nobody watched the lights.
 
 **2026-12-25 · Website.** Live on Cloudflare Pages. All 4 files are byte-identical to the local build, and the page loads in headless Edge with no errors and WebHID allowed. Connecting a keyboard on that address has not been reported yet.

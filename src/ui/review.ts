@@ -202,7 +202,7 @@ function renderControls({armed, canApply, count, transport, sizes, sections}: Re
   $('reviewBtn').classList.toggle('primary', !!pending)
   $('reviewBtn').title = pending ? `See and apply ${plural(count)}` : 'Nothing to apply'
   setText($('reviewLabel'), applying ? 'Applying…' : pending ? 'Apply' : 'No changes')
-  $('reviewCount').hidden = !count
+  $('reviewCount').hidden = !count || !!applying
   setText($('reviewCount'), String(count))
   for (const tab of all('.tab')) {
     const changes = sections.find(({title}) => title === TAB_SECTIONS[tab.dataset.tab!])?.changes.length
