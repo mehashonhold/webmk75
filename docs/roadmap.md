@@ -30,7 +30,7 @@ Agreed with the owner on 2026-12-24. They will be built, but do not block launch
 - **Music lighting:** built in v0.67, not yet tried with real sound. Needs an explicit audio source and stops when capture ends.
 - **Live hardware preview** of lighting edits: built in v0.67 as "My draft" on the Live tab. Same streaming command (`88`), shown to store nothing on 2.4 GHz. Left: Bluetooth, and USB write `08`.
 - **Hidden settings:** the FN2 layer is in v0.67. Left: tap time (`16`), the Tap layer and further lighting bytes, all with unknown meaning.
-- **README:** a fancier page with screenshots.
+- ~~**README:** a fancier page with screenshots.~~ Done.
 - **Browser equivalents** of vendor extras, such as launching programs, where possible.
 
 Out of scope: firmware flashing, factory reset from the app, a local helper program.

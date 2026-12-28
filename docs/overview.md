@@ -19,7 +19,7 @@ WebMK75 replaces the proprietary Windows app for the owner's LINGBAO MK75 with a
 | Decision | Why | Accepted cost |
 |---|---|---|
 | WebHID only, no helper program | Nothing to install, secure or update | Desktop Chrome and Edge only |
-| Stage edits, verify on Apply | A saved write outlives a closed tab | No live preview on the keyboard until a temporary command is proven |
+| Stage edits, verify on Apply | A saved write outlives a closed tab | A draft shows on the keys before Apply only over 2.4 GHz, on the Live tab |
 | Profiles stay in the browser, with limited history, export and delete | Survives a crash, no server | Others using the same browser profile can see saved macros |
 | Firmware flashing is out of scope | Can destroy the keyboard | Use the vendor tool |
 | Show working controls only | No promises the hardware cannot keep | Unproven features live in the inventory below |
@@ -29,15 +29,15 @@ WebMK75 replaces the proprietary Windows app for the owner's LINGBAO MK75 with a
 | Area | State | Notes |
 |---|---|---|
 | Layout | Built | 81 keys and a wheel. K75, K87 and K98 share the USB IDs, only the model tag differs |
-| Base and FN1 layers | Works on hardware, wheel not tried | FN2 and Tap exist in the protocol, the MK75 does not use them |
+| Base, FN1 and FN2 layers | Base and FN1 work on hardware, wheel not tried. FN2 stored and restored over 2.4 GHz, not tried by hand | FN2 is empty from the factory. The Tap layer is not supported |
 | Lighting presets, side light, palette | Works on hardware | The vendor app has no side light control |
 | Per-key color | Works on hardware | Self-define mode |
 | Macros | Works on hardware | 100 macros, 4096 bytes. Repeat count, until any key, until release |
 | Debounce, sleep | Works on hardware, sleep timed at 3 min | |
-| Automatic Apply | Built, simulation only | Off by default. See [safety](safety.md) |
+| Automatic Apply | Works on hardware over 2.4 GHz | Off by default. See [safety](safety.md) |
 | Battery | Reads live | The vendor app hides it (`ShowPower=0`). See [protocol](protocol.md#battery) |
 | Profiles, import and export | Built | The vendor's `.dct` files are not a raw keyboard image and are not supported |
-| Dynamic and music effects | [After launch](roadmap.md#after-launch) | |
+| Live effects, music and draft preview | Built. Sent over 2.4 GHz, not yet looked at on the keys | Page only over USB-C and Bluetooth |
 | Win lock from the app | No command known | `Fn+Win` works on the keyboard |
 
 ## Risks
