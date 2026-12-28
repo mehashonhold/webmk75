@@ -2876,7 +2876,7 @@ dialog .link {
   #layers button {
     padding: 0 6px;
   }
-  #reviewBtn:enabled .icon {
+  #reviewBtn:has(#reviewCount:not([hidden])) .icon {
     display: none;
   }
 }
