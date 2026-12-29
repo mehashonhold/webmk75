@@ -29,15 +29,15 @@ WebMK75 replaces the proprietary Windows app for the owner's LINGBAO MK75 with a
 | Area | State | Notes |
 |---|---|---|
 | Layout | Built | 81 keys and a wheel. K75, K87 and K98 share the USB IDs, only the model tag differs |
-| Base, FN1 and FN2 layers | Base and FN1 work on hardware, wheel not tried. FN2 stored and restored over 2.4 GHz, not tried by hand | FN2 is empty from the factory. The Tap layer is not supported |
+| Base, FN1 and FN2 layers | Base and FN1 work on hardware, wheel not tried. FN2 stored on all connections, opened by hand over 2.4 GHz | FN2 is empty from the factory. The Tap layer is not supported |
 | Lighting presets, side light, palette | Works on hardware | The vendor app has no side light control |
 | Per-key color | Works on hardware | Self-define mode |
 | Macros | Works on hardware | 100 macros, 4096 bytes. Repeat count, until any key, until release |
 | Debounce, sleep | Works on hardware, sleep timed at 3 min | |
-| Automatic Apply | Works on hardware over 2.4 GHz | Off by default. See [safety](safety.md) |
+| Automatic Apply | Works on hardware | Off by default. See [safety](safety.md) |
 | Battery | Reads live | The vendor app hides it (`ShowPower=0`). See [protocol](protocol.md#battery) |
 | Profiles, import and export | Built | The vendor's `.dct` files are not a raw keyboard image and are not supported |
-| Live effects, music and draft preview | Built. Sent over 2.4 GHz, not yet looked at on the keys | Page only over USB-C and Bluetooth |
+| Live effects, music and draft preview | Live effects work on hardware over 2.4 GHz. Music not yet seen with real sound | Page only over USB-C and Bluetooth |
 | Win lock from the app | No command known | `Fn+Win` works on the keyboard |
 
 ## Risks

@@ -1,6 +1,6 @@
 # Status
 
-v0.67 beta. First published on 2026-12-25 on GitHub and at <https://webmk75.pages.dev>. Update this after each milestone, with evidence. The [hardware checklist](testing.md#hardware-checklist) passed on the owner's keyboard over USB-C, 2.4 GHz and Bluetooth on 2026-12-25, apart from the gaps below. Next: look at live colors on the keys, try FN2 by hand, and repeat the new parts over USB-C and Bluetooth.
+v0.67 beta. First published on 2026-12-25 on GitHub and at <https://webmk75.pages.dev>. Update this after each milestone, with evidence. The [hardware checklist](testing.md#hardware-checklist) passed on the owner's keyboard over USB-C, 2.4 GHz and Bluetooth on 2026-12-25, apart from the gaps below. The parts added in v0.67 passed on all three connections on 2026-12-29. Next: music lighting with real sound.
 
 ## Proven on the real keyboard
 
@@ -12,30 +12,32 @@ Tested revisions: 2.4 GHz 3001, Bluetooth 6701, USB-C 2008.
 | Write, read back, restore lighting byte `5A` | 2026-12-24 | 2026-12-24 | 2026-12-24 |
 | Battery query | `64 10` | `64 01` | `64 10` |
 | Code after the 2026-12-24 rewrite | read, backup, trial, Apply, cancel, restore 2026-12-25 | read, Apply, cancel, restore 2026-12-25 | read, Apply, cancel, restore 2026-12-25 |
-| Apply: lighting, palette, per-key RGB, keymap, macros | all of them, 2026-12-25 | all of them, 2026-12-25. Palette and macros only as a restore of the same data | same as 2.4 GHz, 2026-12-25 |
+| Apply: lighting, palette, per-key RGB, keymap, macros | all of them, 2026-12-25 | all of them. New palette color and new macros 2026-12-29, the rest 2026-12-25 | same as 2.4 GHz |
 | Settings survive a power cycle | lighting, keymaps, per-key RGB, 2026-12-25 | untested | untested |
 | Sleep at 3 min | untested | 187.5 s, 2026-12-25 | untested |
 | Battery below 100%, live updates in the page | untested | 94% to 92%, 2026-12-27 | untested |
-| Apply with the window minimized | untested | under 1.2 s, 2026-12-27 | untested |
-| Automatic Apply | untested | 2026-12-27 | untested |
-| Macros over 512 B | untested | 1486 B, 2026-12-27 | untested |
-| FN2 layer stored and restored | untested | 2026-12-27 | untested |
-| Live colors store nothing | not allowed | 2026-12-27 | not allowed |
+| Apply with the window minimized | under 0.5 s, 2026-12-29 | under 1.2 s, 2026-12-27 | 1.9 s for one block, 16.5 s for two, 2026-12-29 |
+| Automatic Apply | 2026-12-29 | 2026-12-27 | 2026-12-29 |
+| Macros over 512 B, then edited again | 1486 B, then 1494 B, 2026-12-29 | same, 2026-12-29 | same, 2026-12-29 |
+| FN2 layer stored and restored | 2026-12-29 | 2026-12-27 | 2026-12-29 |
+| Holding a key opens FN2 | untested | 2026-12-29 | untested |
+| Live colors store nothing | nothing sent, 2026-12-29 | 2026-12-27 | nothing sent, 2026-12-29 |
+| Live colors match the page | not allowed | seen by the owner, 2026-12-29 | not allowed |
 
 ## Known gaps
 
 - Release leftovers are listed under [Before launch](roadmap.md#before-launch).
 - The 2026-12-25 USB-C read lists 10 notes about unknown actions, all in slots the editor has no key for (base 23, 29, 41, 47, 70, 75, 76, 85, 86, FN1 75). They are kept as they are. Decide before launch whether to hide them.
-- Nobody has looked at live colors on the keys yet: whether they are right, whether unlit keys go dark, and how the keyboard returns to its own lighting. Live colors now also wait for Allow writing, which was added after the keyboard session.
-- That holding a key with `0D 01` opens FN2 is static analysis. No key was pressed.
-- Music lighting was not tried with real sound.
-- Editing macros a second time when they already use more than 512 B is tested in simulation only. So is asking again for a lost 2.4 GHz packet, because none was lost.
-- Not tried: remapping the wheel, pressing a macro key or changing the palette over 2.4 GHz and Bluetooth, unplugging the receiver or losing Bluetooth during a write.
-- A hidden or covered window makes Bluetooth very slow (Apply over 1.5 min, one failed read), because browsers slow the timers of hidden pages. Waits now also run in a worker (`src/timer.ts`), which kept full speed on 2.4 GHz with the window minimized (2026-12-27). Bluetooth is not tried yet, so the app still asks to keep the window in view.
+- Music lighting has not been seen with real sound. In the one try, on 2026-12-29, no sound was shared from the browser's box and the app said so.
+- Asking again for a lost 2.4 GHz packet is tested in simulation only, because none was lost.
+- Not tried: remapping the wheel, pressing a macro key over 2.4 GHz and Bluetooth, unplugging the receiver or losing Bluetooth during a write.
+- A hidden window used to make Bluetooth very slow (Apply over 1.5 min, one failed read), because browsers slow the timers of hidden pages. Waits now also run in a worker (`src/timer.ts`). With the window minimized for up to about 30 s it kept its pace on all three connections (2026-12-27 and 2026-12-29). Longer times are not tried, so the app still asks to keep the window in view.
 - A restore cannot empty macro memory. If the backup had no macros, macros written later stay stored with no key using them.
 - In "Until any key is pressed" the page did not receive the Shift press that should have stopped the macro. Either the keyboard swallows it or something else stopped it.
 
 ## History
+
+**2026-12-29 · v0.67 on all three connections.** [HW] A script pressed the app's buttons in Brave against the owner's keyboard, on the build that is live. On USB-C and Bluetooth it ran Automatic Apply (including an edit made during a write), an FN2 key, a new palette color, a 1486 B macro set edited again to 1494 B, and Apply with the window minimized. On 2.4 GHz it ran the palette color and both macro steps. Only the expected bytes changed each time, and every restore gave back the first backup of the day byte for byte. Bluetooth took 10 to 25 s for most Applies and 18 to 34 s for a restore. Live effects sent no reports over USB-C and Bluetooth. Then the owner looked at live effects over 2.4 GHz: red, green and blue matched the page, Rotating moved the same way, unlit keys were fully dark, and the keyboard's own lighting came back by itself after Stop. With PgDn set to FN2 (hold) and J to `B` on FN2, J typed `J`, then `B` while PgDn was held, then `J` again. Music got no sound to follow, because none was shared.
 
 **2026-12-28 · Tab bar.** The sixth tab and the FN2 button of v0.67 had made the bar too full between 661 and 1440 px: Performance slid under the battery level, and Layer under Lighting on the Keymap tab. Measured with the simulated keyboard connected, a full battery and 199 changes, at 56 widths from 360 to 2560 px and four heights: nothing overlaps or is cut off. Earlier checks ran without a battery reading, which is why they missed it. Simulation only.
 
